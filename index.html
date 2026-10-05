@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tenant Launcher</title>
+<style>
+:root{
+  --bg:#F2F4F7; --panel:#FFFFFF; --field:#F7F9FB; --ink:#18212B; --muted:#5E6B7A; --line:#D9DFE6;
+  --accent:#0B5CD5; --accent-ink:#FFFFFF; --sel:#E3EDFC; --hover:#EDF1F6; --danger:#B3261E;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0D1218; --panel:#141B23; --field:#101820; --ink:#E6ECF2; --muted:#8C9AAA; --line:#26313F;
+    --accent:#5AA0FF; --accent-ink:#06121F; --sel:#1A2B44; --hover:#1B2430; --danger:#FF8A80;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0D1218; --panel:#141B23; --field:#101820; --ink:#E6ECF2; --muted:#8C9AAA; --line:#26313F;
+  --accent:#5AA0FF; --accent-ink:#06121F; --sel:#1A2B44; --hover:#1B2430; --danger:#FF8A80;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+body{
+  margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.app{height:100%;display:grid;grid-template-columns:var(--left,340px) 7px minmax(0,1fr)}
+
+/* ---------- left pane ---------- */
+.left{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.brand{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 4px}
+.brand b{font-size:13px;font-weight:600;letter-spacing:.01em}
+.search{padding:6px 12px 10px;border-bottom:1px solid var(--line)}
+.search input{
+  width:100%;padding:10px 12px;font-size:15px;border:1px solid var(--line);border-radius:8px;
+  background:var(--field);
+}
+.search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.recent{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 2px}
+.recent:empty{display:none}
+.recent button{
+  border:1px solid var(--line);background:var(--field);border-radius:999px;padding:3px 10px;font-size:12px;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.recent button:hover{background:var(--hover)}
+.tenants{list-style:none;margin:0;padding:8px 0;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.tenants li{padding:7px 14px;cursor:pointer;display:flex;flex-direction:column;border-left:3px solid transparent}
+.tenants li:hover{background:var(--hover)}
+.tenants li[aria-selected="true"]{background:var(--sel);border-left-color:var(--accent)}
+.tenants .n{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tenants .d{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tenants .none{cursor:default;color:var(--muted);padding:16px 14px}
+.tenants .none:hover{background:none}
+
+/* ---------- splitter ---------- */
+.split{cursor:col-resize;background:var(--line);position:relative;touch-action:none}
+.split::after{content:"";position:absolute;inset:0 -4px}
+.split:hover,.split.drag{background:var(--accent)}
+
+/* ---------- right pane ---------- */
+.right{min-width:0;min-height:0;overflow-y:auto;padding:28px 32px 24px;display:flex;flex-direction:column}
+.right h1{margin:0;font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 22px}
+.chip{
+  border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 9px;font-size:12px;color:var(--muted);
+  font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+.chip:hover{color:var(--ink);background:var(--hover)}
+.sub{color:var(--muted);margin:10px 0 22px}
+.links{display:flex;flex-direction:column;gap:8px;max-width:600px}
+.link{
+  display:grid;grid-template-columns:42px minmax(0,1fr) auto;grid-template-areas:"tile name kbd" "tile host kbd";
+  column-gap:14px;align-items:center;text-align:left;
+  padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);
+  transition:background .25s,border-color .15s;
+}
+.link:hover:not(:disabled){background:var(--hover);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.link:disabled{opacity:.45;cursor:default}
+.link.flash{background:var(--sel);border-color:var(--accent);transition:none}
+.link.nodomain{border-style:dashed}
+.tile{
+  grid-area:tile;width:42px;height:42px;border-radius:8px;display:grid;place-items:center;
+  color:#fff;font-weight:700;font-size:14px;letter-spacing:.02em;
+}
+.lname{grid-area:name;font-weight:600;font-size:15px}
+.lhost{grid-area:host;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kbd{
+  grid-area:kbd;font:11px ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--muted);
+  border:1px solid var(--line);border-radius:5px;padding:2px 6px;background:var(--field);
+}
+.hint{margin:auto 0 0;padding-top:24px;font-size:12px;color:var(--muted);max-width:600px}
+.empty{max-width:420px;margin:12vh auto 0;text-align:left}
+.empty h1{font-size:22px}
+.empty p{color:var(--muted);margin:10px 0 18px}
+
+/* ---------- buttons / fields ---------- */
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 13px}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.danger{color:var(--danger)}
+.btn.small{padding:4px 9px;font-size:12px}
+input[type=text],input:not([type]),textarea{
+  width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);
+}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)}
+textarea{resize:vertical;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12px}
+
+/* ---------- dialog ---------- */
+dialog{
+  width:min(780px,94vw);max-height:min(86vh,760px);padding:0;border:1px solid var(--line);border-radius:14px;
+  background:var(--panel);color:var(--ink);
+}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:4px}
+.tabs button{border:0;background:none;padding:7px 12px;border-radius:8px;color:var(--muted);font-weight:600}
+.tabs button[aria-selected="true"]{background:var(--sel);color:var(--ink)}
+.dlg-body{padding:16px 18px 20px;overflow-y:auto}
+.dlg-body h2{font-size:14px;font-weight:600;margin:20px 0 6px}
+.dlg-body h2:first-child{margin-top:0}
+.note{color:var(--muted);font-size:12.5px;margin:4px 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.grid3{display:grid;grid-template-columns:1.4fr 1.2fr 1.2fr auto;gap:8px}
+.mlist{border:1px solid var(--line);border-radius:8px;max-height:220px;overflow-y:auto}
+.mlist:empty::before{content:"Nothing saved yet.";display:block;padding:12px;color:var(--muted)}
+.mrow{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .m{color:var(--muted);font-size:12px}
+.prow{display:grid;grid-template-columns:40px minmax(0,1fr) 64px auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.prow .url{grid-column:1/-1}
+.prow input[type=color]{width:40px;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--field)}
+.prow .glyph{text-align:center;font-weight:700}
+.prow .acts{display:flex;gap:4px}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);
+  background:var(--ink);color:var(--panel);padding:9px 16px;border-radius:8px;opacity:0;pointer-events:none;
+  transition:opacity .18s,transform .18s;z-index:50;max-width:90vw;text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:760px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(190px,44%) minmax(0,1fr)}
+  .split{display:none}
+  .left{border-bottom:1px solid var(--line)}
+  .right{padding:18px 16px}
+  .kbd,.hint{display:none}
+  .grid3{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <aside class="left">
+    <div class="brand">
+      <b>Tenant Launcher</b>
+      <button class="btn small" id="manageBtn" title="Import customers and edit portals">Manage</button>
+    </div>
+    <div class="search">
+      <input id="q" type="text" autocomplete="off" spellcheck="false" aria-label="Search customers" placeholder="Search customers">
+    </div>
+    <div class="recent" id="recent"></div>
+    <ul class="tenants" id="tenants" role="listbox" aria-label="Customers"></ul>
+  </aside>
+
+  <div class="split" id="split" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize"></div>
+
+  <main class="right" id="right">
+    <div id="head"></div>
+    <div class="links" id="links" role="group" aria-label="Portals"></div>
+    <p class="hint" id="hint"></p>
+  </main>
+</div>
+
+<dialog id="dlg">
+  <div class="dlg-head">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="customers" aria-selected="true">Customers</button>
+      <button role="tab" data-tab="portals" aria-selected="false">Portals</button>
+    </div>
+    <button class="btn" id="dlgClose">Done</button>
+  </div>
+  <div class="dlg-body">
+    <section id="tab-customers">
+      <h2>Import from CSV</h2>
+      <p class="note">Columns are Tenant ID, Name, Domain. A header row is optional and quoted fields are fine. Choose a file or paste the contents.</p>
+      <div class="row"><input type="file" id="file" accept=".csv,.txt,text/csv,text/plain"></div>
+      <textarea id="paste" rows="5" spellcheck="false" placeholder="TenantId,Name,Domain&#10;11111111-aaaa-bbbb-cccc-222222222222,Contoso Ltd,contoso.onmicrosoft.com"></textarea>
+      <div class="row">
+        <button class="btn primary" id="impAdd">Add to list</button>
+        <button class="btn" id="impReplace">Replace list</button>
+        <button class="btn" id="expCsv">Copy list as CSV</button>
+      </div>
+      <p class="note" id="impMsg" aria-live="polite"></p>
+
+      <h2>Add one customer</h2>
+      <div class="grid3">
+        <input id="nId" placeholder="Tenant ID" spellcheck="false" autocomplete="off">
+        <input id="nName" placeholder="Name" autocomplete="off">
+        <input id="nDom" placeholder="Domain" spellcheck="false" autocomplete="off">
+        <button class="btn primary" id="nAdd">Add</button>
+      </div>
+
+      <h2 id="listHead">Saved customers</h2>
+      <div class="mlist" id="manageList"></div>
+      <div class="row"><button class="btn danger" id="clearAll">Remove all customers</button></div>
+      <p class="note" id="storeNote"></p>
+    </section>
+
+    <section id="tab-portals" hidden>
+      <p class="note">Use <code>{tenant}</code> for the tenant ID and <code>{domain}</code> for the customer's domain. Every occurrence is replaced. Exchange and Teams take the domain; the other portals take the ID.</p>
+      <div id="editor"></div>
+      <div class="row">
+        <button class="btn" id="addPortal">Add portal</button>
+        <button class="btn danger" id="resetPortals">Reset to defaults</button>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const GUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+  /* ---------- default portals ---------- */
+  const DEFAULT_LINKS = [
+    { name:'Entra ID',        glyph:'ID',  color:'#0078D4', url:'https://entra.microsoft.com/{tenant}/#blade/Microsoft_AAD_UsersAndTenants/UserManagementMenuBlade/menuId/AllUsers' },
+    { name:'Intune',          glyph:'IN',  color:'#773ADC', url:'https://endpoint.microsoft.com/{tenant}' },
+    { name:'Exchange',        glyph:'EX',  color:'#0F6CBD', url:'https://admin.cloud.microsoft/exchange?delegatedOrg={domain}#/' },
+    { name:'Teams',           glyph:'TM',  color:'#5B5FC7', url:'https://admin.teams.microsoft.com/?delegatedOrg={domain}' },
+    { name:'365 Admin Center',glyph:'365', color:'#D83527', url:'https://admin.microsoft.com/AdminPortal/Home?switchtenantid={tenant}#/homepage' },
+    { name:'SharePoint',      glyph:'SP',  color:'#0378D4', url:'https://portal.office.com/Partner/BeginClientSession.aspx?CTID={tenant}&CSDEST=SharePoint' },
+    { name:'Partner Center',  glyph:'PC',  color:'#CA5A0A', url:'https://partner.microsoft.com/dashboard/v2/customers/{tenant}/servicemanagementpage' }
+  ];
+
+  /* ---------- storage (localStorage, falls back to memory) ---------- */
+  const mem = {};
+  let persisted = true;
+  try { localStorage.setItem('tl:probe','1'); localStorage.removeItem('tl:probe'); } catch { persisted = false; }
+  const store = {
+    get(k){ try { const v = localStorage.getItem(k); return v == null ? (mem[k] ?? null) : JSON.parse(v); } catch { return mem[k] ?? null; } },
+    set(k,v){ mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+  };
+
+  /* ---------- state ---------- */
+  const byName = (a,b) => a.name.localeCompare(b.name, undefined, {sensitivity:'base'});
+  const cleanTenants = arr => Array.isArray(arr)
+    ? arr.filter(t => t && typeof t.id === 'string' && t.id).map(t => ({id:t.id, name:t.name || t.domain || t.id, domain:t.domain || ''})).sort(byName)
+    : [];
+  let tenants = cleanTenants(store.get('tl:tenants'));
+  let links = store.get('tl:links');
+  if (!Array.isArray(links) || !links.length) links = clone(DEFAULT_LINKS);
+  let recent = Array.isArray(store.get('tl:recent')) ? store.get('tl:recent') : [];
+  let selId = store.get('tl:last');
+  let query = '';
+  let filtered = [];
+
+  const saveTenants = () => store.set('tl:tenants', tenants);
+  const saveLinks = () => store.set('tl:links', links);
+  const cur = () => tenants.find(t => t.id === selId) || null;
+
+  /* ---------- helpers ---------- */
+  let toastTimer;
+  function toast(msg){
+    const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+  async function copy(text,label){
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch {} ta.remove();
+    }
+    toast('Copied ' + label);
+  }
+  const host = u => { try { return new URL(u.replace(/\{[^}]*\}/g,'x')).hostname; } catch { return ''; } };
+  const safeColor = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#555555';
+  const needsDomain = l => l.url.includes('{domain}');
+
+  /* ---------- filtering ---------- */
+  function rank(t,q){
+    const n = t.name.toLowerCase(), d = t.domain.toLowerCase();
+    if (n.startsWith(q)) return 0;
+    if (d.startsWith(q)) return 1;
+    if (n.split(/[\s\-_.,()]+/).some(w => w.startsWith(q))) return 2;
+    if (n.includes(q)) return 3;
+    if (d.includes(q) || t.id.toLowerCase().includes(q)) return 4;
+    return -1;
+  }
+  function applyFilter(){
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      filtered = tenants.slice();
+    } else {
+      filtered = tenants.map(t => [rank(t,q), t]).filter(x => x[0] >= 0)
+        .sort((a,b) => a[0]-b[0] || byName(a[1],b[1])).map(x => x[1]);
+      selId = filtered.length ? filtered[0].id : null;
+    }
+    renderList(); renderRecent(); renderHead(); updateLinkState();
+  }
+
+  /* ---------- rendering ---------- */
+  function renderList(){
+    const ul = $('#tenants');
+    if (!filtered.length) {
+      ul.innerHTML = `<li class="none">${tenants.length ? 'No customer matches that.' : 'No customers yet.'}</li>`;
+      return;
+    }
+    ul.innerHTML = filtered.map(t =>
+      `<li role="option" data-id="${esc(t.id)}" aria-selected="${t.id === selId}"><span class="n">${esc(t.name)}</span><span class="d">${esc(t.domain || 'no domain')}</span></li>`
+    ).join('');
+    scrollSel();
+  }
+  function scrollSel(){ $('#tenants [aria-selected="true"]')?.scrollIntoView({block:'nearest'}); }
+  function markSelected(){
+    $('#tenants [aria-selected="true"]')?.setAttribute('aria-selected','false');
+    const el = [...document.querySelectorAll('#tenants li[data-id]')].find(li => li.dataset.id === selId);
+    if (el) { el.setAttribute('aria-selected','true'); el.scrollIntoView({block:'nearest'}); }
+  }
+  function renderRecent(){
+    const box = $('#recent');
+    const items = query ? [] : recent.map(id => tenants.find(t => t.id === id)).filter(Boolean).slice(0,4);
+    box.innerHTML = items.map(t => `<button data-id="${esc(t.id)}" title="${esc(t.name)}">${esc(t.name)}</button>`).join('');
+  }
+  function renderHead(){
+    const h = $('#head'), t = cur();
+    $('#q').placeholder = tenants.length ? `Search ${tenants.length} customer${tenants.length === 1 ? '' : 's'}` : 'Search customers';
+    if (!tenants.length) {
+      h.innerHTML = `<div class="empty"><h1>No customers yet</h1><p>Import your Customers.csv once and it stays saved in this browser.</p><button class="btn primary" id="emptyImport">Import customers</button></div>`;
+      $('#links').hidden = true; $('#hint').hidden = true;
+      return;
+    }
+    $('#links').hidden = false; $('#hint').hidden = false;
+    if (!t) { h.innerHTML = `<h1>Pick a customer</h1><p class="sub">Start typing a name or domain on the left.</p>`; return; }
+    h.innerHTML = `<h1>${esc(t.name)}</h1><div class="chips">
+      <button class="chip" data-copy="${esc(t.id)}" data-label="tenant ID" title="Copy tenant ID">${esc(t.id)}</button>
+      ${t.domain ? `<button class="chip" data-copy="${esc(t.domain)}" data-label="domain" title="Copy domain">${esc(t.domain)}</button>` : `<span class="chip" title="Exchange and Teams need a domain">no domain on file</span>`}
+    </div>`;
+  }
+  function renderLinks(){
+    $('#links').innerHTML = links.map((l,i) =>
+      `<button class="link" data-i="${i}"><span class="tile" style="background:${safeColor(l.color)}">${esc(l.glyph)}</span><span class="lname">${esc(l.name)}</span><span class="lhost">${esc(host(l.url))}</span>${i < 9 ? `<kbd class="kbd">Alt ${i+1}</kbd>` : ''}</button>`
+    ).join('');
+    $('#hint').textContent = `Type to search. Up and down pick a customer, Enter or right arrow moves to the portals, Alt+1 to Alt+${Math.min(links.length,9)} opens a portal directly.`;
+    updateLinkState();
+  }
+  function updateLinkState(){
+    const t = cur();
+    document.querySelectorAll('#links .link').forEach(b => {
+      const l = links[+b.dataset.i];
+      b.disabled = !t;
+      const missing = !!(t && l && needsDomain(l) && !t.domain);
+      b.classList.toggle('nodomain', missing);
+      b.title = missing ? 'This customer has no domain saved, so this portal cannot be opened' : '';
+    });
+  }
+
+  /* ---------- selection & launching ---------- */
+  function select(id){ selId = id; markSelected(); renderHead(); updateLinkState(); }
+
+  function launch(i){
+    const t = cur(), l = links[i];
+    if (!l) return;
+    if (!t) { toast('Pick a customer first'); return; }
+    if (needsDomain(l) && !t.domain) { toast(`${t.name} has no domain saved. Add one under Manage.`); return; }
+    const url = l.url.replaceAll('{tenant}', encodeURIComponent(t.id)).replaceAll('{domain}', encodeURIComponent(t.domain));
+    const a = document.createElement('a');
+    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    document.body.appendChild(a); a.click(); a.remove();
+    const btn = document.querySelector(`#links .link[data-i="${i}"]`);
+    if (btn) { btn.classList.add('flash'); setTimeout(() => btn.classList.remove('flash'), 350); }
+    toast(`Opened ${l.name} for ${t.name}`);
+    store.set('tl:last', t.id);
+    recent = [t.id, ...recent.filter(x => x !== t.id)].slice(0,6);
+    store.set('tl:recent', recent);
+    if (!query) renderRecent();
+  }
+
+  /* ---------- events: left pane ---------- */
+  const qEl = $('#q');
+  qEl.addEventListener('input', () => { query = qEl.value; applyFilter(); });
+  qEl.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!filtered.length) return;
+      let idx = filtered.findIndex(t => t.id === selId);
+      idx = e.key === 'ArrowDown' ? Math.min(filtered.length-1, idx+1) : Math.max(0, idx < 0 ? 0 : idx-1);
+      select(filtered[idx].id);
+    } else if (e.key === 'Enter' || (e.key === 'ArrowRight' && qEl.selectionStart === qEl.value.length)) {
+      if (cur()) { e.preventDefault(); $('#links .link:not(:disabled)')?.focus(); }
+    } else if (e.key === 'Escape') {
+      if (qEl.value) { qEl.value = ''; query = ''; applyFilter(); }
+    }
+  });
+  $('#tenants').addEventListener('click', e => {
+    const li = e.target.closest('li[data-id]'); if (li) select(li.dataset.id);
+  });
+  $('#recent').addEventListener('click', e => {
+    const b = e.target.closest('button[data-id]'); if (!b) return;
+    select(b.dataset.id); $('#links .link:not(:disabled)')?.focus();
+  });
+
+  /* ---------- events: right pane ---------- */
+  $('#links').addEventListener('click', e => { const b = e.target.closest('.link'); if (b && !b.disabled) launch(+b.dataset.i); });
+  $('#links').addEventListener('keydown', e => {
+    const all = [...document.querySelectorAll('#links .link:not(:disabled)')];
+    const i = all.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); all[Math.min(all.length-1, i+1)]?.focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); all[Math.max(0, i-1)]?.focus(); }
+    else if (e.key === 'Home') { e.preventDefault(); all[0]?.focus(); }
+    else if (e.key === 'End') { e.preventDefault(); all[all.length-1]?.focus(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'Escape') { e.preventDefault(); qEl.focus(); }
+  });
+  $('#head').addEventListener('click', e => {
+    const c = e.target.closest('[data-copy]'); if (c) copy(c.dataset.copy, c.dataset.label);
+    if (e.target.id === 'emptyImport') openDialog('customers');
+  });
+
+  /* ---------- global keys ---------- */
+  document.addEventListener('keydown', e => {
+    if ($('#dlg').open) return;
+    if (e.altKey && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); launch(+e.code.slice(5) - 1); return; }
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) qEl.focus();
+  });
+
+  /* ---------- splitter ---------- */
+  const split = $('#split');
+  const setLeft = w => {
+    const max = Math.max(260, window.innerWidth - 340);
+    w = Math.min(Math.max(w, 220), max);
+    document.documentElement.style.setProperty('--left', w + 'px');
+    return w;
+  };
+  setLeft(+store.get('tl:split') || 340);
+  split.addEventListener('pointerdown', e => { split.setPointerCapture(e.pointerId); split.classList.add('drag'); });
+  split.addEventListener('pointermove', e => { if (split.classList.contains('drag')) setLeft(e.clientX); });
+  split.addEventListener('pointerup', e => {
+    split.classList.remove('drag'); split.releasePointerCapture(e.pointerId);
+    store.set('tl:split', setLeft(e.clientX));
+  });
+  split.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const w = $('.left').getBoundingClientRect().width + (e.key === 'ArrowRight' ? 20 : -20);
+    store.set('tl:split', setLeft(w));
+  });
+
+  /* ---------- CSV ---------- */
+  function parseCSV(text){
+    text = text.replace(/^\uFEFF/, '');
+    const firstLine = text.split(/\r?\n/).find(l => l.trim()) || '';
+    const delim = [',',';','\t'].map(d => [d, firstLine.split(d).length]).sort((a,b) => b[1]-a[1])[0][0];
+    const rows = []; let row = [], cell = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === delim) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i+1] === '\n') i++;
+        row.push(cell); cell = ''; rows.push(row); row = [];
+      } else cell += c;
+    }
+    row.push(cell); rows.push(row);
+    return rows.map(r => r.map(x => x.trim())).filter(r => r.some(x => x));
+  }
+  function parseTenants(text){
+    const rows = parseCSV(text);
+    if (!rows.length) return {list:[], skipped:0, badIds:0};
+    const norm = s => s.toLowerCase().replace(/[^a-z]/g,'');
+    const H = { id:['tenantid','id','customertenantid','tenant','microsoftid','customerid'],
+                name:['name','customername','displayname','company','companyname','customer'],
+                domain:['domain','defaultdomain','primarydomain','onmicrosoftdomain','domainname'] };
+    const hdr = rows[0].map(norm);
+    const find = k => hdr.findIndex(h => H[k].includes(h));
+    let map = {id:0, name:1, domain:2}, start = 0;
+    const hasHeader = ['id','name','domain'].some(k => find(k) >= 0);
+    if (hasHeader) {
+      start = 1;
+      ['id','name','domain'].forEach((k,pos) => { const f = find(k); if (f >= 0) map[k] = f; });
+    } else if (!GUID.test(rows[0][0] || '')) {
+      start = 1; // unrecognised header row, positional columns
+    }
+    const list = []; let skipped = 0, badIds = 0;
+    for (const r of rows.slice(start)) {
+      const id = (r[map.id] || '').trim();
+      if (!id) { skipped++; continue; }
+      const domain = (r[map.domain] || '').trim();
+      const name = (r[map.name] || '').trim() || domain || id;
+      if (!GUID.test(id)) badIds++;
+      list.push({id, name, domain});
+    }
+    return {list, skipped, badIds};
+  }
+  function doImport(mode){
+    const text = $('#paste').value;
+    if (!text.trim()) { $('#impMsg').textContent = 'Paste CSV text or choose a file first.'; return; }
+    const {list, skipped, badIds} = parseTenants(text);
+    if (!list.length) { $('#impMsg').textContent = 'No usable rows found. The first column needs a Tenant ID.'; return; }
+    let added = 0, updated = 0;
+    if (mode === 'replace') { tenants = []; }
+    const index = new Map(tenants.map((t,i) => [t.id.toLowerCase(), i]));
+    for (const t of list) {
+      const k = t.id.toLowerCase();
+      if (index.has(k)) { tenants[index.get(k)] = t; updated++; }
+      else { index.set(k, tenants.push(t) - 1); added++; }
+    }
+    tenants.sort(byName); saveTenants();
+    if (!cur()) selId = null;
+    $('#impMsg').textContent = `${added} added, ${updated} updated` + (skipped ? `, ${skipped} skipped (no tenant ID)` : '') +
+      (badIds ? `. ${badIds} ID${badIds === 1 ? ' is' : 's are'} not a valid GUID, so check those rows.` : '.');
+    $('#paste').value = '';
+    refreshAll(); renderManageList();
+  }
+  const csvCell = s => /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+
+  /* ---------- dialog ---------- */
+  const dlg = $('#dlg');
+  function openDialog(tab){ showTab(tab || 'customers'); renderManageList(); renderEditor(); if (!dlg.open) dlg.showModal(); }
+  function showTab(name){
+    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    $('#tab-customers').hidden = name !== 'customers';
+    $('#tab-portals').hidden = name !== 'portals';
+  }
+  $('#manageBtn').addEventListener('click', () => openDialog('customers'));
+  $('#dlgClose').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('close', () => { qEl.focus(); });
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+  $('#file').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { $('#paste').value = String(r.result); $('#impMsg').textContent = `Loaded ${f.name}. Choose Add to list or Replace list.`; };
+    r.onerror = () => { $('#impMsg').textContent = 'Could not read that file.'; };
+    r.readAsText(f);
+  });
+  $('#impAdd').addEventListener('click', () => doImport('merge'));
+  $('#impReplace').addEventListener('click', () => doImport('replace'));
+  $('#expCsv').addEventListener('click', () => {
+    const csv = 'TenantId,Name,Domain\n' + tenants.map(t => [t.id,t.name,t.domain].map(csvCell).join(',')).join('\n');
+    $('#paste').value = csv; copy(csv, 'CSV');
+  });
+  $('#nAdd').addEventListener('click', () => {
+    const id = $('#nId').value.trim(), name = $('#nName').value.trim(), domain = $('#nDom').value.trim();
+    if (!id) { $('#impMsg').textContent = 'A tenant ID is required.'; return; }
+    const i = tenants.findIndex(t => t.id.toLowerCase() === id.toLowerCase());
+    const t = {id, name: name || domain || id, domain};
+    if (i >= 0) tenants[i] = t; else tenants.push(t);
+    tenants.sort(byName); saveTenants();
+    $('#nId').value = $('#nName').value = $('#nDom').value = '';
+    $('#impMsg').textContent = (i >= 0 ? 'Updated ' : 'Added ') + t.name + (GUID.test(id) ? '.' : '. That ID is not a valid GUID.');
+    refreshAll(); renderManageList();
+  });
+  function renderManageList(){
+    $('#listHead').textContent = `Saved customers (${tenants.length})`;
+    $('#manageList').innerHTML = tenants.map(t =>
+      `<div class="mrow"><span title="${esc(t.id)}">${esc(t.name)}</span><span class="m">${esc(t.domain || 'no domain')}</span><button class="btn small" data-del="${esc(t.id)}">Remove</button></div>`
+    ).join('');
+    $('#storeNote').textContent = persisted
+      ? 'Everything here is saved in this browser and stays after you close the tab.'
+      : 'This browser is blocking storage, so changes will be lost when the page closes.';
+  }
+  $('#manageList').addEventListener('click', e => {
+    const b = e.target.closest('[data-del]'); if (!b) return;
+    tenants = tenants.filter(t => t.id !== b.dataset.del); saveTenants();
+    if (!cur()) selId = null;
+    refreshAll(); renderManageList();
+  });
+  function twoStep(btn, label, fn){
+    let t;
+    btn.addEventListener('click', () => {
+      if (btn.dataset.armed) { clearTimeout(t); delete btn.dataset.armed; btn.textContent = label; fn(); return; }
+      btn.dataset.armed = '1'; btn.textContent = 'Click again to confirm';
+      t = setTimeout(() => { delete btn.dataset.armed; btn.textContent = label; }, 3000);
+    });
+  }
+  twoStep($('#clearAll'), 'Remove all customers', () => {
+    tenants = []; recent = []; selId = null; saveTenants(); store.set('tl:recent', recent);
+    refreshAll(); renderManageList(); $('#impMsg').textContent = 'All customers removed.';
+  });
+
+  /* ---------- portal editor ---------- */
+  function renderEditor(){
+    $('#editor').innerHTML = links.map((l,i) =>
+      `<div class="prow" data-i="${i}">
+        <input type="color" data-f="color" value="${safeColor(l.color).slice(0,7)}" aria-label="Colour">
+        <input data-f="name" value="${esc(l.name)}" placeholder="Name" aria-label="Name">
+        <input data-f="glyph" class="glyph" maxlength="3" value="${esc(l.glyph)}" aria-label="Short label">
+        <div class="acts">
+          <button class="btn small" data-act="up" title="Move up" aria-label="Move up">&uarr;</button>
+          <button class="btn small" data-act="down" title="Move down" aria-label="Move down">&darr;</button>
+          <button class="btn small danger" data-act="del">Remove</button>
+        </div>
+        <input data-f="url" class="url" spellcheck="false" value="${esc(l.url)}" placeholder="https://example.com/{tenant}" aria-label="URL template">
+      </div>`
+    ).join('');
+  }
+  $('#editor').addEventListener('input', e => {
+    const f = e.target.dataset.f, row = e.target.closest('.prow'); if (!f || !row) return;
+    links[+row.dataset.i][f] = e.target.value; saveLinks(); renderLinks();
+  });
+  $('#editor').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const i = +b.closest('.prow').dataset.i;
+    if (b.dataset.act === 'del') links.splice(i,1);
+    else {
+      const j = b.dataset.act === 'up' ? i-1 : i+1;
+      if (j < 0 || j >= links.length) return;
+      [links[i], links[j]] = [links[j], links[i]];
+    }
+    saveLinks(); renderEditor(); renderLinks();
+  });
+  $('#addPortal').addEventListener('click', () => {
+    links.push({name:'New portal', glyph:'NP', color:'#475569', url:'https://example.com/{tenant}'});
+    saveLinks(); renderEditor(); renderLinks();
+  });
+  twoStep($('#resetPortals'), 'Reset to defaults', () => {
+    links = clone(DEFAULT_LINKS); saveLinks(); renderEditor(); renderLinks();
+  });
+
+  /* ---------- boot ---------- */
+  function refreshAll(){ applyFilterKeep(); }
+  function applyFilterKeep(){
+    // re-filter without overriding the current selection when the query is empty
+    const keep = selId;
+    applyFilter();
+    if (!query.trim()) { selId = keep && tenants.some(t => t.id === keep) ? keep : null; renderList(); renderHead(); updateLinkState(); }
+  }
+
+  if (selId && !tenants.some(t => t.id === selId)) selId = null;
+  renderLinks();
+  applyFilterKeep();
+  qEl.focus();
+})();
+</script>
+</body>
+</html>
