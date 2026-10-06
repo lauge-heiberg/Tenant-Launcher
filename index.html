@@ -1,664 +1,1528 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tenant Launcher</title>
+<title>TenantLauncher</title>
 <style>
-:root{
-  --bg:#F2F4F7; --panel:#FFFFFF; --field:#F7F9FB; --ink:#18212B; --muted:#5E6B7A; --line:#D9DFE6;
-  --accent:#0B5CD5; --accent-ink:#FFFFFF; --sel:#E3EDFC; --hover:#EDF1F6; --danger:#B3261E;
-  color-scheme:light;
-  box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+  --bg: #e8ecf0;
+  --surface: #ffffff;
+  --surface-2: #f3f5f7;
+  --ink: #17212b;
+  --muted: #566372;
+  --line: #cdd5dd;
+  --line-soft: #e6eaee;
+  --accent: #0c5c6e;
+  --accent-ink: #ffffff;
+  --cursor: #d9eaee;
+  --focus: #1b78c9;
+  --info-bg: #e3eef2;
+  --info-ink: #0f3f4b;
+  --warn-bg: #fff2cf;
+  --warn-ink: #5b4300;
+  --err-bg: #fde3df;
+  --err-ink: #7c1c12;
+  --shadow: 0 10px 30px rgba(14, 24, 34, .24);
 }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0D1218; --panel:#141B23; --field:#101820; --ink:#E6ECF2; --muted:#8C9AAA; --line:#26313F;
-    --accent:#5AA0FF; --accent-ink:#06121F; --sel:#1A2B44; --hover:#1B2430; --danger:#FF8A80;
-    color-scheme:dark;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #11161b;
+    --surface: #1a2128;
+    --surface-2: #212a33;
+    --ink: #e5eaef;
+    --muted: #9aa8b6;
+    --line: #34404b;
+    --line-soft: #28323b;
+    --accent: #5cc3d8;
+    --accent-ink: #08242b;
+    --cursor: #23404a;
+    --focus: #6db6f2;
+    --info-bg: #1d3640;
+    --info-ink: #bfe6f0;
+    --warn-bg: #3f3412;
+    --warn-ink: #f4de9c;
+    --err-bg: #4a1f1a;
+    --err-ink: #f7c6bf;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .55);
   }
 }
-:root[data-theme="dark"]{
-  --bg:#0D1218; --panel:#141B23; --field:#101820; --ink:#E6ECF2; --muted:#8C9AAA; --line:#26313F;
-  --accent:#5AA0FF; --accent-ink:#06121F; --sel:#1A2B44; --hover:#1B2430; --danger:#FF8A80;
-  color-scheme:dark;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #11161b;
+  --surface: #1a2128;
+  --surface-2: #212a33;
+  --ink: #e5eaef;
+  --muted: #9aa8b6;
+  --line: #34404b;
+  --line-soft: #28323b;
+  --accent: #5cc3d8;
+  --accent-ink: #08242b;
+  --cursor: #23404a;
+  --focus: #6db6f2;
+  --info-bg: #1d3640;
+  --info-ink: #bfe6f0;
+  --warn-bg: #3f3412;
+  --warn-ink: #f4de9c;
+  --err-bg: #4a1f1a;
+  --err-ink: #f7c6bf;
+  --shadow: 0 10px 30px rgba(0, 0, 0, .55);
 }
-*,*::before,*::after{box-sizing:inherit}
-[hidden]{display:none!important}
-html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
-body{
-  margin:0;height:100%;background:var(--bg);color:var(--ink);
-  font:14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",sans-serif;
-  -webkit-font-smoothing:antialiased;
+html { height: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  height: 100%; margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
 }
-button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+*, *::before, *::after { box-sizing: inherit; }
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
 
-.app{height:100%;display:grid;grid-template-columns:var(--left,340px) 7px minmax(0,1fr)}
+.app { height: 100%; display: flex; flex-direction: column; min-height: 0; }
 
-/* ---------- left pane ---------- */
-.left{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
-.brand{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 4px}
-.brand b{font-size:13px;font-weight:600;letter-spacing:.01em}
-.search{padding:6px 12px 10px;border-bottom:1px solid var(--line)}
-.search input{
-  width:100%;padding:10px 12px;font-size:15px;border:1px solid var(--line);border-radius:8px;
-  background:var(--field);
+/* header */
+.bar {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
 }
-.search input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
-.recent{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 2px}
-.recent:empty{display:none}
-.recent button{
-  border:1px solid var(--line);background:var(--field);border-radius:999px;padding:3px 10px;font-size:12px;
-  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+.bar h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: .1px; }
+.bar .grow { flex: 1; }
+.muted { color: var(--muted); }
+#count { font-size: 12.5px; }
+.btn {
+  padding: 5px 11px; border: 1px solid var(--line); background: var(--surface);
+  border-radius: 4px; cursor: pointer; white-space: nowrap;
 }
-.recent button:hover{background:var(--hover)}
-.tenants{list-style:none;margin:0;padding:8px 0;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-.tenants li{padding:7px 14px;cursor:pointer;display:flex;flex-direction:column;border-left:3px solid transparent}
-.tenants li:hover{background:var(--hover)}
-.tenants li[aria-selected="true"]{background:var(--sel);border-left-color:var(--accent)}
-.tenants .n{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tenants .d{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tenants .none{cursor:default;color:var(--muted);padding:16px 14px}
-.tenants .none:hover{background:none}
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.small { padding: 2px 8px; font-size: 12.5px; }
+.btn[disabled] { opacity: .5; cursor: default; }
+.btn:focus-visible, .row:focus-visible, .splitter:focus-visible, .menu button:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 1px;
+}
+.pill {
+  display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 4px; border-radius: 9px;
+  background: var(--surface-2); border: 1px solid var(--line); font-size: 12px; text-align: center;
+}
 
-/* ---------- splitter ---------- */
-.split{cursor:col-resize;background:var(--line);position:relative;touch-action:none}
-.split::after{content:"";position:absolute;inset:0 -4px}
-.split:hover,.split.drag{background:var(--accent)}
+/* search */
+.searchrow { padding: 10px 12px 8px; }
+#search {
+  width: 100%; padding: 9px 12px; font-size: 15px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 4px; outline: none;
+}
+#search:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+#search::placeholder { color: var(--muted); }
 
-/* ---------- right pane ---------- */
-.right{min-width:0;min-height:0;overflow-y:auto;padding:28px 32px 24px;display:flex;flex-direction:column}
-.right h1{margin:0;font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 22px}
-.chip{
-  border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:3px 9px;font-size:12px;color:var(--muted);
-  font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;
+/* banner */
+.banner {
+  display: flex; align-items: center; gap: 10px; margin: 0 12px 8px; padding: 7px 12px;
+  border-radius: 4px; font-size: 13px; background: var(--info-bg); color: var(--info-ink);
 }
-.chip:hover{color:var(--ink);background:var(--hover)}
-.sub{color:var(--muted);margin:10px 0 22px}
-.links{display:flex;flex-direction:column;gap:8px;max-width:600px}
-.link{
-  display:grid;grid-template-columns:42px minmax(0,1fr) auto;grid-template-areas:"tile name kbd" "tile host kbd";
-  column-gap:14px;align-items:center;text-align:left;
-  padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);
-  transition:background .25s,border-color .15s;
+.banner.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.banner.error { background: var(--err-bg); color: var(--err-ink); }
+.banner .msg { flex: 1; min-width: 0; }
+.banner a, .banner button.link {
+  color: inherit; font-weight: 600; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer;
 }
-.link:hover:not(:disabled){background:var(--hover);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
-.link:disabled{opacity:.45;cursor:default}
-.link.flash{background:var(--sel);border-color:var(--accent);transition:none}
-.link.nodomain{border-style:dashed}
-.tile{
-  grid-area:tile;width:42px;height:42px;border-radius:8px;display:grid;place-items:center;
-  color:#fff;font-weight:700;font-size:14px;letter-spacing:.02em;
-}
-.lname{grid-area:name;font-weight:600;font-size:15px}
-.lhost{grid-area:host;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kbd{
-  grid-area:kbd;font:11px ui-monospace,"Cascadia Mono",Consolas,monospace;color:var(--muted);
-  border:1px solid var(--line);border-radius:5px;padding:2px 6px;background:var(--field);
-}
-.hint{margin:auto 0 0;padding-top:24px;font-size:12px;color:var(--muted);max-width:600px}
-.empty{max-width:420px;margin:12vh auto 0;text-align:left}
-.empty h1{font-size:22px}
-.empty p{color:var(--muted);margin:10px 0 18px}
 
-/* ---------- buttons / fields ---------- */
-.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 13px}
-.btn:hover{background:var(--hover)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-.btn.primary:hover{filter:brightness(1.08)}
-.btn.danger{color:var(--danger)}
-.btn.small{padding:4px 9px;font-size:12px}
-input[type=text],input:not([type]),textarea{
-  width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);
+/* panes */
+.panes {
+  flex: 1; min-height: 0; display: grid; padding: 0 12px;
+  grid-template-columns: minmax(0, var(--split, 62%)) 8px minmax(0, 1fr);
 }
-input:focus,textarea:focus{outline:none;border-color:var(--accent)}
-textarea{resize:vertical;font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12px}
+.pane {
+  display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 4px;
+}
+.pane-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  padding: 6px 12px; background: var(--surface-2); border-bottom: 1px solid var(--line);
+  font-size: 12px; color: var(--muted);
+}
+.pane-head h2 { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink); }
+.splitter { cursor: col-resize; position: relative; outline-offset: -2px; touch-action: none; }
+.splitter::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; border-radius: 1px; background: transparent;
+}
+.splitter:hover::before, .splitter.drag::before, .splitter:focus-visible::before { background: var(--accent); }
 
-/* ---------- dialog ---------- */
-dialog{
-  width:min(780px,94vw);max-height:min(86vh,760px);padding:0;border:1px solid var(--line);border-radius:14px;
-  background:var(--panel);color:var(--ink);
+.listwrap { position: relative; flex: 1; min-height: 0; }
+.list { position: absolute; inset: 0; overflow-y: auto; outline: none; }
+.list:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+.inner { position: relative; }
+.row {
+  position: absolute; left: 0; right: 0; height: 48px; padding: 6px 12px 0 12px;
+  border-left: 3px solid transparent; border-bottom: 1px solid var(--line-soft);
+  cursor: pointer; overflow: hidden;
 }
-dialog[open]{display:flex;flex-direction:column}
-dialog::backdrop{background:rgba(0,0,0,.5)}
-.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
-.tabs{display:flex;gap:4px}
-.tabs button{border:0;background:none;padding:7px 12px;border-radius:8px;color:var(--muted);font-weight:600}
-.tabs button[aria-selected="true"]{background:var(--sel);color:var(--ink)}
-.dlg-body{padding:16px 18px 20px;overflow-y:auto}
-.dlg-body h2{font-size:14px;font-weight:600;margin:20px 0 6px}
-.dlg-body h2:first-child{margin-top:0}
-.note{color:var(--muted);font-size:12.5px;margin:4px 0 8px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
-.grid3{display:grid;grid-template-columns:1.4fr 1.2fr 1.2fr auto;gap:8px}
-.mlist{border:1px solid var(--line);border-radius:8px;max-height:220px;overflow-y:auto}
-.mlist:empty::before{content:"Nothing saved yet.";display:block;padding:12px;color:var(--muted)}
-.mrow{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line)}
-.mrow:last-child{border-bottom:0}
-.mrow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mrow .m{color:var(--muted);font-size:12px}
-.prow{display:grid;grid-template-columns:40px minmax(0,1fr) 64px auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.prow .url{grid-column:1/-1}
-.prow input[type=color]{width:40px;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:var(--field)}
-.prow .glyph{text-align:center;font-weight:700}
-.prow .acts{display:flex;gap:4px}
+.row:hover { background: var(--surface-2); }
+.row.cursor, .row.cursor:hover { background: var(--cursor); }
+.row.selected { border-left-color: var(--accent); }
+.row.selected .nm { font-weight: 700; }
+.r1 { display: flex; align-items: baseline; gap: 8px; }
+.nm { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.via { font-size: 11.5px; color: var(--accent); white-space: nowrap; }
+.r2 { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.toast{
-  position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,12px);
-  background:var(--ink);color:var(--panel);padding:9px 16px;border-radius:8px;opacity:0;pointer-events:none;
-  transition:opacity .18s,transform .18s;z-index:50;max-width:90vw;text-align:center;
+.empty {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 24px; text-align: center; color: var(--muted);
 }
-.toast.show{opacity:1;transform:translate(-50%,0)}
+.empty strong { color: var(--ink); font-size: 16px; }
+.empty .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
+.empty code, .mono { font-family: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace; font-size: 12px; }
 
-@media (max-width:760px){
-  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(190px,44%) minmax(0,1fr)}
-  .split{display:none}
-  .left{border-bottom:1px solid var(--line)}
-  .right{padding:18px 16px}
-  .kbd,.hint{display:none}
-  .grid3{grid-template-columns:1fr}
+/* right pane */
+.selected-card { padding: 12px 14px; border-bottom: 1px solid var(--line); min-height: 98px; }
+.selected-card .lbl { font-size: 12px; color: var(--muted); }
+.selected-card .name { font-size: 19px; font-weight: 650; line-height: 1.25; margin-top: 2px; overflow-wrap: anywhere; }
+.selected-card .dom { color: var(--muted); overflow-wrap: anywhere; }
+.selected-card .idline { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--muted); }
+.selected-card .idline .mono { overflow-wrap: anywhere; }
+.portals { flex: 1; min-height: 0; overflow-y: auto; outline: none; position: relative; }
+.portals:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+.portals .row { position: relative; height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 12px; }
+.portals .row .txt { flex: 1; min-width: 0; }
+.portals .row .nm { display: block; }
+.portals .row.disabled { opacity: .5; }
+.portals .row .tag { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+
+/* footer */
+.status {
+  display: flex; align-items: center; gap: 16px; padding: 6px 12px 8px; margin-top: 8px;
+  font-size: 12.5px; background: var(--surface); border-top: 1px solid var(--line);
 }
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#selSummary { flex: none; max-width: 42%; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#status { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hints { color: var(--muted); display: flex; gap: 12px; white-space: nowrap; }
+kbd {
+  font: 11.5px ui-monospace, "Cascadia Mono", Consolas, monospace; padding: 0 4px; border-radius: 3px;
+  border: 1px solid var(--line); border-bottom-width: 2px; background: var(--surface-2); color: var(--ink);
+}
+
+/* context menu */
+.menu {
+  position: fixed; z-index: 60; min-width: 220px; max-width: 320px; padding: 4px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow);
+}
+.menu button {
+  display: block; width: 100%; text-align: left; padding: 7px 12px; background: none; border: 0; border-radius: 4px; cursor: pointer;
+}
+.menu button:hover, .menu button:focus { background: var(--cursor); outline: none; }
+.menu button[disabled] { opacity: .45; cursor: default; background: none; }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+
+/* modal */
+.backdrop {
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px;
+  background: rgba(10, 16, 22, .5);
+}
+.modal {
+  width: min(760px, 100%); max-height: 100%; display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow);
+}
+.modal header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.modal header h2 { margin: 0; font-size: 16px; flex: 1; }
+.modal .body { padding: 12px 16px; overflow: auto; min-height: 0; }
+.modal footer { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.modal input[type=text] {
+  width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface);
+}
+.modal p { margin: 6px 0; }
+.lrow { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); }
+.lrow .main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lrow .meta { font-size: 12.5px; color: var(--muted); }
+.lrow.gone .main { color: var(--muted); }
+.ul { margin: 6px 0 6px 18px; padding: 0; }
+
+.drop {
+  position: fixed; inset: 8px; z-index: 80; display: grid; place-items: center; font-size: 20px; font-weight: 600;
+  border: 3px dashed var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--surface) 88%, transparent);
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .hints { display: none; }
+  .panes { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) 0 minmax(0, 1fr); }
+  .splitter { display: none; }
+  .selected-card { min-height: 0; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-
 <div class="app" id="app">
-  <aside class="left">
-    <div class="brand">
-      <b>Tenant Launcher</b>
-      <button class="btn small" id="manageBtn" title="Import customers and edit portals">Manage</button>
-    </div>
-    <div class="search">
-      <input id="q" type="text" autocomplete="off" spellcheck="false" aria-label="Search customers" placeholder="Search customers">
-    </div>
-    <div class="recent" id="recent"></div>
-    <ul class="tenants" id="tenants" role="listbox" aria-label="Customers"></ul>
-  </aside>
+  <header class="bar">
+    <h1>TenantLauncher</h1>
+    <span id="count" class="muted"></span>
+    <span class="grow"></span>
+    <button class="btn" id="btnLoad" type="button">Load Customers.csv</button>
+    <button class="btn" id="btnLearned" type="button">Learned searches<span class="pill" id="learnedCount">0</span></button>
+    <input type="file" id="file" accept=".csv,text/csv,text/plain" hidden>
+  </header>
 
-  <div class="split" id="split" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize"></div>
+  <div class="searchrow">
+    <input id="search" type="text" role="combobox" aria-expanded="true" aria-controls="tenantList" aria-autocomplete="list"
+           autocomplete="off" autocapitalize="off" spellcheck="false"
+           placeholder="Search customers by name, domain or tenant ID">
+  </div>
 
-  <main class="right" id="right">
-    <div id="head"></div>
-    <div class="links" id="links" role="group" aria-label="Portals"></div>
-    <p class="hint" id="hint"></p>
+  <div id="banner" class="banner" role="status" hidden></div>
+
+  <main class="panes" id="panes">
+    <section class="pane" aria-label="Tenants">
+      <div class="pane-head"><h2>Tenants</h2><span id="resultInfo"></span></div>
+      <div class="listwrap">
+        <div id="tenantList" class="list" role="listbox" tabindex="0" aria-label="Tenants"><div class="inner" id="tenantInner"></div></div>
+        <div id="tenantEmpty" class="empty" hidden></div>
+      </div>
+    </section>
+    <div id="splitter" class="splitter" role="separator" aria-orientation="vertical" aria-label="Resize panes" tabindex="0"></div>
+    <section class="pane" aria-label="Portals">
+      <div class="selected-card" id="selectedCard"></div>
+      <div class="pane-head"><h2>Portals</h2><span id="portalHint"></span></div>
+      <div id="portalList" class="portals" role="listbox" tabindex="0" aria-label="Portals"></div>
+    </section>
   </main>
+
+  <footer class="status">
+    <div id="selSummary"></div>
+    <div id="status" aria-live="polite"></div>
+    <div class="hints">
+      <span><kbd>↑</kbd> <kbd>↓</kbd> move</span>
+      <span><kbd>Enter</kbd> select</span>
+      <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> open last portal</span>
+      <span><kbd>Esc</kbd> clear</span>
+    </div>
+  </footer>
 </div>
 
-<dialog id="dlg">
-  <div class="dlg-head">
-    <div class="tabs" role="tablist">
-      <button role="tab" data-tab="customers" aria-selected="true">Customers</button>
-      <button role="tab" data-tab="portals" aria-selected="false">Portals</button>
-    </div>
-    <button class="btn" id="dlgClose">Done</button>
-  </div>
-  <div class="dlg-body">
-    <section id="tab-customers">
-      <h2>Import from CSV</h2>
-      <p class="note">Columns are Tenant ID, Name, Domain. A header row is optional and quoted fields are fine. Choose a file or paste the contents.</p>
-      <div class="row"><input type="file" id="file" accept=".csv,.txt,text/csv,text/plain"></div>
-      <textarea id="paste" rows="5" spellcheck="false" placeholder="TenantId,Name,Domain&#10;11111111-aaaa-bbbb-cccc-222222222222,Contoso Ltd,contoso.onmicrosoft.com"></textarea>
-      <div class="row">
-        <button class="btn primary" id="impAdd">Add to list</button>
-        <button class="btn" id="impReplace">Replace list</button>
-        <button class="btn" id="expCsv">Copy list as CSV</button>
-      </div>
-      <p class="note" id="impMsg" aria-live="polite"></p>
-
-      <h2>Add one customer</h2>
-      <div class="grid3">
-        <input id="nId" placeholder="Tenant ID" spellcheck="false" autocomplete="off">
-        <input id="nName" placeholder="Name" autocomplete="off">
-        <input id="nDom" placeholder="Domain" spellcheck="false" autocomplete="off">
-        <button class="btn primary" id="nAdd">Add</button>
-      </div>
-
-      <h2 id="listHead">Saved customers</h2>
-      <div class="mlist" id="manageList"></div>
-      <div class="row"><button class="btn danger" id="clearAll">Remove all customers</button></div>
-      <p class="note" id="storeNote"></p>
-    </section>
-
-    <section id="tab-portals" hidden>
-      <p class="note">Use <code>{tenant}</code> for the tenant ID and <code>{domain}</code> for the customer's domain. Every occurrence is replaced. Exchange and Teams take the domain; the other portals take the ID.</p>
-      <div id="editor"></div>
-      <div class="row">
-        <button class="btn" id="addPortal">Add portal</button>
-        <button class="btn danger" id="resetPortals">Reset to defaults</button>
-      </div>
-    </section>
-  </div>
-</dialog>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="menu" class="menu" role="menu" hidden></div>
+<div id="modalRoot"></div>
+<div id="dropOverlay" class="drop" hidden>Drop Customers.csv to load it</div>
 
 <script>
-(() => {
-  const $ = s => document.querySelector(s);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const clone = o => JSON.parse(JSON.stringify(o));
-  const GUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+'use strict';
 
-  /* ---------- default portals ---------- */
-  const DEFAULT_LINKS = [
-    { name:'Entra ID',        glyph:'ID',  color:'#0078D4', url:'https://entra.microsoft.com/{tenant}/#blade/Microsoft_AAD_UsersAndTenants/UserManagementMenuBlade/menuId/AllUsers' },
-    { name:'Intune',          glyph:'IN',  color:'#773ADC', url:'https://endpoint.microsoft.com/{tenant}' },
-    { name:'Exchange',        glyph:'EX',  color:'#0F6CBD', url:'https://admin.cloud.microsoft/exchange?delegatedOrg={domain}#/' },
-    { name:'Teams',           glyph:'TM',  color:'#5B5FC7', url:'https://admin.teams.microsoft.com/?delegatedOrg={domain}' },
-    { name:'365 Admin Center',glyph:'365', color:'#D83527', url:'https://admin.microsoft.com/AdminPortal/Home?switchtenantid={tenant}#/homepage' },
-    { name:'SharePoint',      glyph:'SP',  color:'#0378D4', url:'https://portal.office.com/Partner/BeginClientSession.aspx?CTID={tenant}&CSDEST=SharePoint' },
-    { name:'Partner Center',  glyph:'PC',  color:'#CA5A0A', url:'https://partner.microsoft.com/dashboard/v2/customers/{tenant}/servicemanagementpage' }
+/* ========================================================================
+ * CORE (no DOM access). Sections mirror the suggested modules:
+ *   portals/*   data/csvParser   search/*   storage/localStorageStore
+ * ===================================================================== */
+// ==== CORE:BEGIN
+
+const STORAGE_KEY = 'tenantlauncher.v1';              // learned aliases + preferences
+const CUSTOMERS_KEY = 'tenantlauncher.customers.v1';  // cached copy of the imported CSV
+const SCHEMA_VERSION = 1;
+const MIN_ALIAS_LEN = 2;
+const MAX_ALIASES_PER_TENANT = 30;
+const MAX_ASSOCIATIONS = 5000;
+const DAY_MS = 86400000;
+const GUID_RE = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+/* ---------- text normalisation ---------- */
+
+// Lowercase, strip diacritics, turn every run of punctuation/space into one space.
+function norm(s) {
+  return String(s == null ? '' : s)
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+// Stable tenant identity used everywhere (aliases, selection, dedupe).
+function tenantKey(id) { return String(id == null ? '' : id).trim().toLowerCase(); }
+
+/* ---------- portals/portalConfig + urlBuilder ---------- */
+
+// The one place portals are defined. Placeholders: {tenant} = tenant.id, {domain} = tenant.domain
+const PORTALS = [
+  { id: 'entra',    name: 'Entra ID',         url: 'https://entra.microsoft.com/{tenant}/#blade/Microsoft_AAD_UsersAndTenants/UserManagementMenuBlade/menuId/AllUsers' },
+  { id: 'intune',   name: 'Intune',           url: 'https://endpoint.microsoft.com/{tenant}' },
+  { id: 'exchange', name: 'Exchange',         url: 'https://admin.cloud.microsoft/exchange?delegatedOrg={domain}#/' },
+  { id: 'm365',     name: '365 Admin Center', url: 'https://admin.microsoft.com/AdminPortal/Home?switchtenantid={tenant}#/homepage' },
+  { id: 'sharepoint', name: 'SharePoint',     url: 'https://portal.office.com/Partner/BeginClientSession.aspx?CTID={tenant}&CSDEST=SharePoint' },
+  { id: 'partner',  name: 'Partner Center',   url: 'https://partner.microsoft.com/dashboard/v2/customers/{tenant}/servicemanagementpage' },
+  { id: 'teams',    name: 'Teams Admin Center', url: 'https://admin.teams.microsoft.com/?delegatedOrg={domain}' },
+];
+const PLACEHOLDER_VALUES = { tenant: (t) => t.id, domain: (t) => t.domain };
+
+function validatePortals(list) {
+  const portals = [], errors = [], seen = new Set();
+  (Array.isArray(list) ? list : []).forEach((p, i) => {
+    const label = p && p.name ? `"${p.name}"` : `#${i + 1}`;
+    if (!p || typeof p.id !== 'string' || !p.id) return errors.push(`Portal ${label} has no id.`);
+    if (typeof p.name !== 'string' || !p.name.trim()) return errors.push(`Portal ${p.id} has no name.`);
+    if (seen.has(p.id)) return errors.push(`Portal id "${p.id}" is used twice.`);
+    if (typeof p.url !== 'string') return errors.push(`Portal ${label} has no URL.`);
+    const names = [...p.url.matchAll(/\{([^}]*)\}/g)].map((m) => m[1]);
+    const unknown = names.filter((n) => !(n in PLACEHOLDER_VALUES));
+    if (unknown.length) return errors.push(`Portal ${label} uses unknown placeholder {${unknown[0]}}.`);
+    let host;
+    try {
+      const u = new URL(p.url.replace(/\{\w+\}/g, 'x'));
+      if (u.protocol !== 'https:') throw new Error('not https');
+      host = u.host;
+    } catch (e) { return errors.push(`Portal ${label} has an invalid URL.`); }
+    seen.add(p.id);
+    portals.push({ id: p.id, name: p.name.trim(), url: p.url, needs: [...new Set(names)], host });
+  });
+  return { portals, errors };
+}
+
+// Replaces EVERY placeholder occurrence, URL-encoding each value.
+function buildPortalUrl(portal, tenant) {
+  for (const need of portal.needs) {
+    const v = PLACEHOLDER_VALUES[need](tenant);
+    if (!v) {
+      return { ok: false, reason: need === 'domain'
+        ? `${portal.name} needs the customer's domain, and ${tenant.name} has none in the CSV.`
+        : `${portal.name} needs a tenant ID, and ${tenant.name} has none.` };
+    }
+  }
+  const url = portal.url.replace(/\{(\w+)\}/g, (_, n) => encodeURIComponent(PLACEHOLDER_VALUES[n](tenant)));
+  try {
+    if (new URL(url).protocol !== 'https:') throw new Error('protocol');
+  } catch (e) { return { ok: false, reason: `The URL for ${portal.name} could not be built.` }; }
+  return { ok: true, url };
+}
+
+/* ---------- data/csvParser ---------- */
+
+function parseCSVRows(text, delim) {
+  const rows = [];
+  let row = [], field = '', inQ = false, quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQ) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false; }
+      else field += c;
+    } else if (c === '"' && !quoted && field.trim() === '') { inQ = true; quoted = true; field = ''; }
+    else if (c === delim) { row.push(field); field = ''; quoted = false; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = ''; quoted = false;
+    } else field += c;
+  }
+  if (field !== '' || row.length || quoted) { row.push(field); rows.push(row); }
+  return { rows, unterminated: inQ };
+}
+
+function detectDelimiter(text) {
+  const line = text.split(/\r\n|\n|\r/).find((l) => l.trim() !== '') || '';
+  const counts = { ',': 0, ';': 0, '\t': 0 };
+  let q = false;
+  for (const c of line) { if (c === '"') q = !q; else if (!q && c in counts) counts[c]++; }
+  let best = ',';
+  for (const d of [';', '\t']) if (counts[d] > counts[best]) best = d;
+  return best;
+}
+
+function looksLikeHeader(c) {
+  return /^tenant\s*[_-]?\s*id$/i.test(c[0] || '') || /^id$/i.test(c[0] || '') ||
+         (/^name$/i.test(c[1] || '') && !GUID_RE.test(c[0] || ''));
+}
+
+// text -> { tenants:[{id,name,domain}], stats, issues }
+function parseCustomers(text) {
+  const stats = { rows: 0, skippedSparse: 0, skippedNoId: 0, duplicates: 0, missingDomain: 0,
+                  unusualIds: 0, headerSkipped: false, unterminatedQuote: false, replacementChars: 0 };
+  const issues = [];
+  text = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+  stats.replacementChars = (text.match(/\uFFFD/g) || []).length;
+  const parsed = parseCSVRows(text, detectDelimiter(text));
+  stats.unterminatedQuote = parsed.unterminated;
+  const byKey = new Map(), out = [];
+  let first = true;
+  parsed.rows.forEach((cells, i) => {
+    const c = cells.map((x) => x.trim());
+    if (c.every((x) => x === '')) return;
+    if (first) { first = false; if (looksLikeHeader(c)) { stats.headerSkipped = true; return; } }
+    stats.rows++;
+    const id = c[0] || '', name = c[1] || '', domain = c[2] || '';
+    const useful = [id, name, domain].filter(Boolean).length;
+    if (useful < 2) { stats.skippedSparse++; if (issues.length < 25) issues.push({ row: i + 1, reason: 'Fewer than two usable fields' }); return; }
+    if (!id) { stats.skippedNoId++; if (issues.length < 25) issues.push({ row: i + 1, reason: 'Missing tenant ID' }); return; }
+    const key = tenantKey(id);
+    const existing = byKey.get(key);
+    if (existing) {
+      stats.duplicates++;
+      if (!existing.name || existing.name === existing.domain) { if (name) existing.name = name; }
+      if (!existing.domain && domain) existing.domain = domain;
+      return;
+    }
+    if (!GUID_RE.test(id)) stats.unusualIds++;
+    if (!domain) stats.missingDomain++;
+    const t = { id, name: name || domain || id, domain };
+    byKey.set(key, t); out.push(t);
+  });
+  const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+  out.sort((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id));
+  return { tenants: out, stats, issues };
+}
+
+// bytes -> string, UTF-8 by default, UTF-16 when a BOM says so
+function decodeBytes(buf) {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b);
+  if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(b);
+  return new TextDecoder('utf-8').decode(b); // strips a UTF-8 BOM
+}
+
+/* ---------- search/searchIndex ---------- */
+
+function buildIndex(tenants) {
+  return tenants.map((t) => {
+    const nameN = norm(t.name);
+    const domainL = (t.domain || '').toLowerCase();
+    const labels = domainL.split('.').filter(Boolean);
+    const domainWords = [];
+    labels.forEach((l, i) => {
+      if (labels.length > 1 && i === labels.length - 1) return; // drop TLD
+      if (l === 'onmicrosoft') return;                           // drop the noise label
+      norm(l).split(' ').forEach((w) => { if (w) domainWords.push(w); });
+    });
+    const key = tenantKey(t.id);
+    return {
+      t, key, nameN, nameWords: nameN ? nameN.split(' ') : [], nameCompact: nameN.replace(/ /g, ''),
+      domainL, label: labels[0] || '', domainWords, idCompact: key.replace(/[^0-9a-z]/g, ''),
+    };
+  });
+}
+
+/* ---------- search/fuzzySearch ---------- */
+
+// Optimal-string-alignment edit distance (counts a transposition as one edit), bounded by `max`.
+function osaDistance(a, b, max) {
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > max) return max + 1;
+  let prev2 = new Array(lb + 1), prev = new Array(lb + 1), cur = new Array(lb + 1);
+  for (let j = 0; j <= lb; j++) prev[j] = j;
+  for (let i = 1; i <= la; i++) {
+    cur[0] = i; let rowMin = i;
+    for (let j = 1; j <= lb; j++) {
+      const cost = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1;
+      let v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      if (i > 1 && j > 1 && a.charCodeAt(i - 1) === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === b.charCodeAt(j - 1)) {
+        v = Math.min(v, prev2[j - 2] + 1);
+      }
+      cur[j] = v; if (v < rowMin) rowMin = v;
+    }
+    if (rowMin > max) return max + 1;
+    const tmp = prev2; prev2 = prev; prev = cur; cur = tmp;
+  }
+  return prev[lb];
+}
+function maxEdits(len) { return len < 4 ? 0 : len < 7 ? 1 : 2; }
+// 0 = no match, otherwise 0..1. Also matches a typo'd *start* of a longer word (typing "mircos").
+function fuzzySim(token, word) {
+  const L = token.length, max = maxEdits(L);
+  if (!max) return 0;
+  let best = 0;
+  const d = osaDistance(token, word, max);
+  if (d <= max) best = 1 - d / Math.max(L, word.length);
+  if (word.length > L) {
+    const d2 = osaDistance(token, word.slice(0, L), max);
+    if (d2 <= max) best = Math.max(best, (1 - d2 / L) * 0.92);
+  }
+  return best;
+}
+function fuzzyBest(token, words) {
+  let best = 0;
+  for (const w of words) { const s = fuzzySim(token, w); if (s > best) best = s; }
+  return best;
+}
+
+/* ---------- search/aliasLearner (ranking inputs) ---------- */
+
+// Usage (log-scaled, capped) softened by recency (half-life of roughly six weeks).
+function aliasBoost(uses, lastUsed, now) {
+  const usage = Math.min(500, 130 * Math.log2(1 + uses));
+  const age = Math.max(0, (now - lastUsed) / DAY_MS);
+  return usage * (0.6 + 0.4 * Math.exp(-age / 60));
+}
+
+/* ---------- search/searchRanking ---------- */
+
+// Tier scores, highest first. See hierarchy in the spec; aliases add up to +500 within their tier.
+const T = {
+  ALIAS_EXACT: 8700, NAME_EXACT: 9000, ID_EXACT: 8000, DOMAIN_EXACT: 8500, DOMAIN_LABEL_OF_PASTED: 7200,
+  ALIAS_PREFIX: 6900, NAME_PREFIX: 6800, DOMAIN_PREFIX: 6600, NAME_COMPACT_PREFIX: 6600,
+  NAME_WORD: 6000, ALIAS_WORD: 5900, NAME_WORD_PREFIX: 5600, ALIAS_WORD_PREFIX: 5700,
+  DOMAIN_WORD: 5500, DOMAIN_WORD_PREFIX: 5300, NAME_CONTAINS: 4800,
+  FUZZY_ALIAS: 2750, FUZZY_NAME: 2000, FUZZY_DOMAIN: 1500, ID_PREFIX: 1200, ID_CONTAINS: 1000,
+};
+const STRONG = 5000;
+const EMPTY = [];
+
+function wordMatch(token, words) { // 2 exact, 1 prefix, 0 none
+  let best = 0;
+  for (const w of words) { if (w === token) return 2; if (w.startsWith(token)) best = 1; }
+  return best;
+}
+
+// Best score for one query token against one tenant (+ its learned aliases).
+function tokenScore(e, token, aliases, allowFuzzy) {
+  let best = 0, via = null;
+  const nm = wordMatch(token, e.nameWords);
+  if (nm) best = nm === 2 ? T.NAME_WORD : T.NAME_WORD_PREFIX;
+  const dm = wordMatch(token, e.domainWords);
+  if (dm) { const s = dm === 2 ? T.DOMAIN_WORD : T.DOMAIN_WORD_PREFIX; if (s > best) best = s; }
+  if (token.length >= 3 && e.nameN.includes(token) && T.NAME_CONTAINS > best) best = T.NAME_CONTAINS;
+  for (const a of aliases) {
+    const am = wordMatch(token, a.words);
+    if (am) {
+      const s = (am === 2 ? T.ALIAS_WORD : T.ALIAS_WORD_PREFIX) + 0.3 * a.boost;
+      if (s > best) { best = s; via = a; }
+    }
+  }
+  if (!best && allowFuzzy && token.length >= 4) {
+    const fn = fuzzyBest(token, e.nameWords);
+    if (fn) best = T.FUZZY_NAME + 500 * fn;
+    const fd = fuzzyBest(token, e.domainWords);
+    if (fd && T.FUZZY_DOMAIN + 500 * fd > best) best = T.FUZZY_DOMAIN + 500 * fd;
+    for (const a of aliases) {
+      const fa = fuzzyBest(token, a.words);
+      if (fa) { const s = T.FUZZY_ALIAS + 250 * fa + 0.3 * a.boost; if (s > best) { best = s; via = a; } }
+    }
+  }
+  return { score: best, via };
+}
+
+function scoreEntry(e, ctx, aliases, allowFuzzy) {
+  const { q, qc, qRaw, qLabel, qId, tokens } = ctx;
+  let best = 0, via = null;
+  const bump = (s, a) => { if (s > best) { best = s; via = a || null; } };
+
+  // whole-string matches
+  if (e.nameN === q) bump(T.NAME_EXACT);
+  else if (e.nameN.startsWith(q)) bump(T.NAME_PREFIX + 100 * q.length / e.nameN.length);
+  else if (qc.length >= 2 && e.nameCompact.startsWith(qc)) bump(T.NAME_COMPACT_PREFIX);
+  if (qRaw) {
+    if (e.domainL && (e.domainL === qRaw || e.label === qRaw)) bump(T.DOMAIN_EXACT);
+    else if (qLabel && e.label && e.label === qLabel) bump(T.DOMAIN_LABEL_OF_PASTED);
+    else if (qRaw.length >= 2 && e.domainL.startsWith(qRaw)) bump(T.DOMAIN_PREFIX);
+  }
+  for (const a of aliases) {
+    if (a.k === q) bump(T.ALIAS_EXACT + a.boost, a);
+    else if (q.length >= 2 && a.k.startsWith(q)) bump(T.ALIAS_PREFIX + 0.3 * a.boost, a);
+  }
+  // token-level matches (every token must match something)
+  let sum = 0, min = Infinity, viaTok = null, ok = true;
+  for (const tok of tokens) {
+    const r = tokenScore(e, tok, aliases, allowFuzzy);
+    if (!r.score) { ok = false; break; }
+    sum += r.score; if (r.score < min) { min = r.score; viaTok = r.via; }
+  }
+  if (ok) {
+    const s = tokens.length === 1 ? min : 0.6 * min + 0.4 * (sum / tokens.length);
+    bump(s, tokens.length === 1 ? viaTok : (viaTok && min === s ? viaTok : null));
+  }
+  // tenant ID
+  if (qId && qId.length >= 4) {
+    if (e.idCompact === qId) bump(T.ID_EXACT);
+    else if (e.idCompact.startsWith(qId)) bump(T.ID_PREFIX);
+    else if (qId.length >= 6 && e.idCompact.includes(qId)) bump(T.ID_CONTAINS);
+  }
+  return { score: best, via };
+}
+
+function makeQueryContext(query) {
+  let raw = String(query == null ? '' : query).trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) raw = raw.slice(raw.indexOf('@') + 1); // user@domain -> domain
+  const q = norm(raw);
+  const qRaw = raw.toLowerCase();
+  const compactId = qRaw.replace(/[\s{}-]/g, '');
+  return {
+    q, qc: q.replace(/ /g, ''), tokens: q ? q.split(' ') : [],
+    qRaw: /\s/.test(qRaw) ? '' : qRaw,
+    qLabel: /^[^\s.]+\.[^\s]+$/.test(qRaw) ? qRaw.split('.')[0] : '',
+    qId: /^[0-9a-f]+$/.test(compactId) ? compactId : '',
+  };
+}
+
+// index entries + alias map + query -> ranked [{e, score, via}] (or null when the query is empty)
+function search(index, aliasMap, query, now, limit) {
+  const ctx = makeQueryContext(query);
+  if (!ctx.q) return null;
+  now = now == null ? Date.now() : now;
+  const results = [], pending = [];
+  let strong = 0;
+  for (const e of index) {
+    const r = scoreEntry(e, ctx, aliasMap.get(e.key) || EMPTY, false);
+    if (r.score > 0) { results.push({ e, score: r.score, via: r.via }); if (r.score >= STRONG) strong++; }
+    else pending.push(e);
+  }
+  // Fuzzy only kicks in when exact/prefix/word matching found little: keeps typing cheap and results clean.
+  if (ctx.q.length >= 3 && strong < 40) {
+    for (const e of pending) {
+      const r = scoreEntry(e, ctx, aliasMap.get(e.key) || EMPTY, true);
+      if (r.score > 0) results.push({ e, score: r.score, via: r.via });
+    }
+  }
+  const coll = search.collator || (search.collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true }));
+  results.sort((a, b) => (b.score - a.score) || coll.compare(a.e.t.name, b.e.t.name));
+  return results.length > (limit || 500) ? results.slice(0, limit || 500) : results;
+}
+
+// Is this query just a way of typing the tenant's own name/domain/ID? Those are not "aliases".
+function isOwnText(e, query) {
+  const ctx = makeQueryContext(query);
+  if (!ctx.q) return true;
+  if (e.nameN === ctx.q || (ctx.qRaw && (e.domainL === ctx.qRaw || e.label === ctx.qRaw))) return true;
+  if (ctx.qId.length >= 4 && e.idCompact.includes(ctx.qId)) return true;
+  if (ctx.qc.length >= 2 && e.nameCompact.startsWith(ctx.qc)) return true;
+  return ctx.tokens.every((tok) =>
+    wordMatch(tok, e.nameWords) || wordMatch(tok, e.domainWords) ||
+    (tok.length >= 3 && e.nameN.includes(tok)) ||
+    (tok.length >= 4 && (fuzzyBest(tok, e.nameWords) || fuzzyBest(tok, e.domainWords))));
+}
+
+/* ---------- storage/localStorageStore (+ alias learning) ---------- */
+
+function createStore(storage) {
+  const defaults = () => ({ version: SCHEMA_VERSION, aliases: {}, preferences: { splitterPosition: 62, lastTenantId: null, lastPortalId: null } });
+  let data = defaults();
+  const store = { persistent: !!storage, loadNote: null };
+
+  function migrate(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (raw.version === SCHEMA_VERSION) return raw;
+    // Future: if (raw.version === 1) raw = upgradeV1toV2(raw); ...
+    return null; // unknown/newer schema: don't guess
+  }
+  function sanitize(raw) {
+    const out = defaults();
+    const al = raw.aliases && typeof raw.aliases === 'object' ? raw.aliases : {};
+    for (const [rk, bucket] of Object.entries(al)) {
+      const k = norm(rk);
+      if (k.length < MIN_ALIAS_LEN || !bucket || typeof bucket !== 'object') continue;
+      for (const [tid, rec] of Object.entries(bucket)) {
+        if (!rec || typeof rec !== 'object') continue;
+        const uses = Math.max(1, Math.floor(Number(rec.uses)) || 1);
+        const lastUsed = Number.isFinite(Number(rec.lastUsed)) ? Number(rec.lastUsed) : 0;
+        const b = out.aliases[k] || (out.aliases[k] = {});
+        const t = tenantKey(tid);
+        if (b[t]) { b[t].uses += uses; b[t].lastUsed = Math.max(b[t].lastUsed, lastUsed); } else b[t] = { uses, lastUsed };
+      }
+    }
+    const p = raw.preferences && typeof raw.preferences === 'object' ? raw.preferences : {};
+    const sp = Number(p.splitterPosition);
+    if (Number.isFinite(sp) && sp >= 25 && sp <= 85) out.preferences.splitterPosition = sp;
+    if (typeof p.lastTenantId === 'string') out.preferences.lastTenantId = tenantKey(p.lastTenantId) || null;
+    if (typeof p.lastPortalId === 'string') out.preferences.lastPortalId = p.lastPortalId;
+    return out;
+  }
+  store.load = () => {
+    if (!storage) return;
+    let txt = null;
+    try { txt = storage.getItem(STORAGE_KEY); } catch (e) { store.persistent = false; return; }
+    if (txt == null) return;
+    try {
+      const m = migrate(JSON.parse(txt));
+      if (!m) throw new Error('unsupported');
+      data = sanitize(m);
+    } catch (e) {
+      store.loadNote = 'Saved settings could not be read, so they were reset.';
+      try { storage.setItem(STORAGE_KEY + '.unreadable', txt); } catch (e2) { /* ignore */ }
+      data = defaults();
+    }
+  };
+  store.save = () => {
+    if (!storage) return false;
+    try { storage.setItem(STORAGE_KEY, JSON.stringify(data)); return true; }
+    catch (e) { store.persistent = false; return false; }
+  };
+  Object.defineProperty(store, 'data', { get: () => data });
+  store.prefs = () => data.preferences;
+  store.setPref = (name, value) => { data.preferences[name] = value; store.save(); };
+
+  const bucketOf = (k) => data.aliases[k];
+  store.has = (k, tid) => !!(bucketOf(k) && bucketOf(k)[tenantKey(tid)]);
+  store.hasOthers = (k, tid) => { const b = bucketOf(k), t = tenantKey(tid); return !!b && Object.keys(b).some((x) => x !== t); };
+
+  function prune(tid, currentKey) {
+    const mine = [];
+    for (const [k, b] of Object.entries(data.aliases)) if (b[tid]) mine.push([k, b[tid]]);
+    if (mine.length > MAX_ALIASES_PER_TENANT) {
+      mine.filter(([k]) => k !== currentKey)
+          .sort((a, b) => (a[1].uses - b[1].uses) || (a[1].lastUsed - b[1].lastUsed))
+          .slice(0, mine.length - MAX_ALIASES_PER_TENANT)
+          .forEach(([k]) => store.forget(k, tid, true));
+    }
+    const all = store.list();
+    if (all.length > MAX_ASSOCIATIONS) {
+      all.sort((a, b) => (a.uses - b.uses) || (a.lastUsed - b.lastUsed))
+         .slice(0, all.length - MAX_ASSOCIATIONS).forEach((r) => store.forget(r.key, r.tenantKey, true));
+    }
+  }
+  // search term + deliberate tenant selection = learned association
+  store.learn = (rawQuery, tid, now) => {
+    const k = norm(rawQuery);
+    if (k.length < MIN_ALIAS_LEN) return null;
+    const t = tenantKey(tid); if (!t) return null;
+    now = now == null ? Date.now() : now;
+    const b = data.aliases[k] || (data.aliases[k] = {});
+    const rec = b[t] || (b[t] = { uses: 0, lastUsed: 0 });
+    rec.uses += 1; rec.lastUsed = now;
+    prune(t, k);
+    store.save();
+    return { key: k, uses: rec.uses };
+  };
+  store.forget = (k, tid, silent) => {
+    const b = bucketOf(k); if (!b) return;
+    delete b[tenantKey(tid)];
+    if (!Object.keys(b).length) delete data.aliases[k];
+    if (!silent) store.save();
+  };
+  store.forgetTenant = (tid) => {
+    const t = tenantKey(tid);
+    for (const k of Object.keys(data.aliases)) store.forget(k, t, true);
+    store.save();
+  };
+  store.forgetAll = () => { data.aliases = {}; store.save(); };
+  store.forTenant = (tid) => {
+    const t = tenantKey(tid), out = [];
+    for (const [k, b] of Object.entries(data.aliases)) if (b[t]) out.push({ key: k, ...b[t] });
+    return out;
+  };
+  store.list = () => {
+    const out = [];
+    for (const [k, b] of Object.entries(data.aliases))
+      for (const [t, r] of Object.entries(b)) out.push({ key: k, tenantKey: t, uses: r.uses, lastUsed: r.lastUsed });
+    return out;
+  };
+  store.count = () => store.list().length;
+  store.buildAliasMap = (now) => {
+    now = now == null ? Date.now() : now;
+    const m = new Map();
+    for (const r of store.list()) {
+      if (!m.has(r.tenantKey)) m.set(r.tenantKey, []);
+      m.get(r.tenantKey).push({ k: r.key, words: r.key.split(' '), uses: r.uses, lastUsed: r.lastUsed, boost: aliasBoost(r.uses, r.lastUsed, now) });
+    }
+    return m;
+  };
+  // Learn only when it adds information: skip plain ways of typing the tenant's own name.
+  store.shouldLearn = (entry, rawQuery) => {
+    const k = norm(rawQuery);
+    if (k.length < MIN_ALIAS_LEN) return false;
+    if (store.has(k, entry.key) || store.hasOthers(k, entry.key)) return true; // reinforce, or disambiguate
+    return !isOwnText(entry, rawQuery); // raw text, so pasted domains/IDs are still recognised as the tenant's own
+  };
+
+  // A search that found nothing strong, followed by a different search + selection: the abandoned term is
+  // probably another name for the tenant that was finally picked. Skip typos / partial forms of its own name.
+  store.shouldLearnMissed = (entry, rawQuery) => {
+    const k = norm(rawQuery);
+    if (k.length < 3 || isOwnText(entry, rawQuery)) return false;
+    const words = entry.nameWords.concat(entry.domainWords);
+    return !k.split(' ').some((tok) => words.some((w) => osaDistance(tok, w, 1) <= 1));
+  };
+
+  // cached customer list, so a reload doesn't need a re-import
+  store.saveCustomers = (text, name) => {
+    if (!storage) return false;
+    try { storage.setItem(CUSTOMERS_KEY, JSON.stringify({ text, name, savedAt: Date.now() })); return true; }
+    catch (e) { return false; }
+  };
+  store.loadCustomers = () => {
+    if (!storage) return null;
+    try { const o = JSON.parse(storage.getItem(CUSTOMERS_KEY)); return o && typeof o.text === 'string' ? o : null; }
+    catch (e) { return null; }
+  };
+  store.clearCustomers = () => { try { storage && storage.removeItem(CUSTOMERS_KEY); } catch (e) { /* ignore */ } };
+  return store;
+}
+
+// ==== CORE:END
+
+/* ========================================================================
+ * APP (DOM)
+ * ===================================================================== */
+
+const SAMPLE_CSV = [
+  'TenantId,Name,Domain',
+  '5b1e7a10-1111-4a2b-9c01-000000000001,Bar Ltd,bar.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000002,Foo Holdings,foo.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000003,Foo Services,fooservices.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000004,Contoso Ltd,contoso.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000005,"Fabrikam, Inc.",fabrikam.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000006,Northwind Traders,northwindtraders.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000007,Tailspin Toys,tailspintoys.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000008,Wide World Importers,wideworldimporters.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000009,Adventure Works Cycles,adventureworks.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000010,Litware Inc,litware.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000011,Woodgrove Bank,woodgrovebank.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000012,Blue Yonder Airlines,blueyonder.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000013,Alpine Ski House,alpineskihouse.onmicrosoft.com',
+  '5b1e7a10-1111-4a2b-9c01-000000000014,Proseware,',
+].join('\n');
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  search: $('search'), list: $('tenantList'), inner: $('tenantInner'), empty: $('tenantEmpty'),
+  portals: $('portalList'), card: $('selectedCard'), banner: $('banner'), status: $('status'),
+  selSummary: $('selSummary'), count: $('count'), learnedCount: $('learnedCount'), resultInfo: $('resultInfo'),
+  panes: $('panes'), splitter: $('splitter'), menu: $('menu'), modalRoot: $('modalRoot'),
+  file: $('file'), btnLoad: $('btnLoad'), btnLearned: $('btnLearned'), drop: $('dropOverlay'), portalHint: $('portalHint'),
+};
+const nf = new Intl.NumberFormat();
+const ROW_H = 48;
+
+const state = {
+  tenants: [], index: [], entryByKey: new Map(), allResults: [], results: [],
+  query: '', cursor: 0, selectedKey: null,
+  portals: [], portalCursor: 0, lastPortalId: null,
+  aliasMap: new Map(), meta: null, lastLearned: null,
+  lastQuery: null, missed: null,   // see trackQuery(): searches that found nothing strong
+};
+const MISSED_TTL = 3 * 60 * 1000;
+let store = null;
+
+/* ---------- tiny DOM helper (text only, never innerHTML) ---------- */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid == null || kid === false) continue;
+    el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+
+function safeStorage() {
+  try { const s = window.localStorage, k = '__tl_probe'; s.setItem(k, '1'); s.removeItem(k); return s; }
+  catch (e) { return null; }
+}
+function ago(ts) {
+  if (!ts) return 'a while ago';
+  const d = Math.floor((Date.now() - ts) / DAY_MS);
+  if (d <= 0) return 'today';
+  if (d === 1) return 'yesterday';
+  if (d < 30) return `${d} days ago`;
+  const m = Math.floor(d / 30);
+  return m < 12 ? `${m} month${m > 1 ? 's' : ''} ago` : `${Math.floor(m / 12)} year${m >= 24 ? 's' : ''} ago`;
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall through */ }
+  try {
+    const ta = h('textarea', { style: 'position:fixed;opacity:0;top:0;left:0' }); ta.value = text;
+    document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (e) { return false; }
+}
+
+/* ---------- status + banner ---------- */
+let statusTimer = 0;
+function setStatus(text) {
+  els.status.textContent = text || '';
+  clearTimeout(statusTimer);
+  if (text) statusTimer = setTimeout(() => { els.status.textContent = ''; }, 9000);
+}
+function showBanner(kind, text, actions) {
+  els.banner.className = 'banner' + (kind === 'info' ? '' : ' ' + kind);
+  els.banner.replaceChildren(h('span', { class: 'msg' }, text));
+  (actions || []).forEach((a) => els.banner.append(
+    a.href ? h('a', { href: a.href, target: '_blank', rel: 'noopener noreferrer' }, a.label)
+           : h('button', { class: 'link', type: 'button', onclick: a.onClick }, a.label)));
+  els.banner.append(h('button', { class: 'link', type: 'button', 'aria-label': 'Dismiss', onclick: hideBanner }, 'Dismiss'));
+  els.banner.hidden = false;
+}
+function hideBanner() { els.banner.hidden = true; els.banner.replaceChildren(); }
+
+/* ---------- tenant list (virtualised) ---------- */
+function viewportHeight() { return els.list.clientHeight || 600; }
+
+function renderTenantRows() {
+  const n = state.results.length;
+  els.inner.style.height = n * ROW_H + 'px';
+  const top = els.list.scrollTop, vh = viewportHeight();
+  const start = Math.max(0, Math.floor(top / ROW_H) - 6);
+  const end = Math.min(n, Math.ceil((top + vh) / ROW_H) + 6);
+  const frag = document.createDocumentFragment();
+  for (let i = start; i < end; i++) {
+    const r = state.results[i], t = r.e.t;
+    const sel = r.e.key === state.selectedKey;
+    const row = h('div', {
+      class: 'row' + (i === state.cursor ? ' cursor' : '') + (sel ? ' selected' : ''),
+      role: 'option', id: 't-' + i, 'aria-selected': sel ? 'true' : 'false',
+      'aria-setsize': n, 'aria-posinset': i + 1, 'data-i': i,
+      title: `${t.name}\n${t.domain || '(no domain)'}\n${t.id}`,
+      style: `top:${i * ROW_H}px`,
+    },
+      h('div', { class: 'r1' }, h('span', { class: 'nm' }, t.name),
+        r.via ? h('span', { class: 'via', title: `Used ${r.via.uses} time${r.via.uses === 1 ? '' : 's'}` }, `learned “${r.via.k}”`) : null),
+      h('div', { class: 'r2' }, t.domain || 'No domain'));
+    frag.append(row);
+  }
+  els.inner.replaceChildren(frag);
+  const cur = state.results[state.cursor];
+  if (cur) els.search.setAttribute('aria-activedescendant', 't-' + state.cursor);
+  else els.search.removeAttribute('aria-activedescendant');
+}
+
+function ensureCursorVisible() {
+  const top = state.cursor * ROW_H, vh = viewportHeight();
+  if (top < els.list.scrollTop) els.list.scrollTop = top;
+  else if (top + ROW_H > els.list.scrollTop + vh) els.list.scrollTop = top + ROW_H - vh;
+  renderTenantRows();
+}
+
+function renderEmptyState() {
+  const empty = els.empty;
+  if (!state.tenants.length) {
+    empty.hidden = false;
+    empty.replaceChildren(
+      h('strong', null, 'Load your customer list'),
+      h('div', null, 'Choose Customers.csv, or drop it anywhere on this page.'),
+      h('div', null, 'Columns: ', h('code', null, 'TenantId,Name,Domain')),
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn primary', type: 'button', onclick: () => els.file.click() }, 'Load Customers.csv'),
+        h('button', { class: 'btn', type: 'button', onclick: loadSample }, 'Try sample data')));
+  } else if (!state.results.length) {
+    empty.hidden = false;
+    empty.replaceChildren(h('strong', null, 'No customers match'), h('div', null, `Nothing found for “${state.query.trim()}”. Press Esc to clear the search.`));
+  } else { empty.hidden = true; empty.replaceChildren(); }
+}
+
+function updateCounts() {
+  const total = state.tenants.length;
+  els.count.textContent = total ? `${nf.format(total)} customer${total === 1 ? '' : 's'} loaded` : 'No customers loaded';
+  els.resultInfo.textContent = !total ? '' : norm(state.query) ? `${nf.format(state.results.length)} of ${nf.format(total)}` : nf.format(total);
+  els.learnedCount.textContent = nf.format(store ? store.count() : 0);
+  els.btnLoad.textContent = total ? 'Reload Customers.csv' : 'Load Customers.csv';
+}
+
+function runSearch({ keepCursorOnSelected = false } = {}) {
+  const q = norm(state.query);
+  state.results = q ? search(state.index, state.aliasMap, state.query, Date.now(), 500) : state.allResults;
+  if (!q || !keepCursorOnSelected) {
+    const at = !q ? state.results.findIndex((r) => r.e.key === state.selectedKey) : -1;
+    state.cursor = at >= 0 ? at : 0;
+  }
+  state.cursor = clamp(state.cursor, 0, Math.max(0, state.results.length - 1));
+  els.list.scrollTop = 0;
+  renderEmptyState(); updateCounts();
+  ensureCursorVisible();
+}
+
+function moveCursor(delta) {
+  const n = state.results.length; if (!n) return;
+  state.cursor = clamp(state.cursor + delta, 0, n - 1);
+  ensureCursorVisible();
+}
+
+/* ---------- selection + learning ---------- */
+function refreshAliasMap() { state.aliasMap = store.buildAliasMap(Date.now()); }
+
+function learnFromSelection(entry) {
+  const notes = [];
+  const k = norm(state.query);
+  const last = state.lastLearned;
+  const duplicate = last && last.q === k && last.key === entry.key; // same search + same pick: not a new signal
+  if (k.length >= MIN_ALIAS_LEN && !duplicate) {
+    state.lastLearned = { q: k, key: entry.key };
+    if (store.shouldLearn(entry, state.query)) { const r = store.learn(k, entry.key); if (r) notes.push(r.key); }
+  }
+  // Abandoned search ("foo" found nothing) followed by the search that did work ("bar" -> Bar Ltd)
+  const m = state.missed;
+  if (m && Date.now() - m.at < MISSED_TTL && m.q !== k) {
+    if (store.shouldLearnMissed(entry, m.raw)) { const r = store.learn(m.q, entry.key); if (r) notes.push(r.key); }
+    state.missed = null;
+  }
+  if (notes.length) {
+    refreshAliasMap(); updateCounts();
+    setStatus(`Remembered ${notes.map((x) => `“${x}”`).join(' and ')} for ${entry.t.name}.`);
+  }
+}
+
+function selectEntry(entry, { learn = true } = {}) {
+  state.selectedKey = entry.key;
+  if (learn) learnFromSelection(entry);
+  store.setPref('lastTenantId', entry.key);
+  renderSelected(); renderPortals(); renderTenantRows(); renderFooter();
+}
+
+function selectedEntry() { return state.entryByKey.get(state.selectedKey) || null; }
+
+function renderSelected() {
+  const e = selectedEntry();
+  if (!e) {
+    els.card.replaceChildren(h('div', { class: 'lbl' }, 'Selected tenant'),
+      h('div', { class: 'name muted' }, 'None yet'),
+      h('div', { class: 'dom' }, state.tenants.length ? 'Search, then press Enter to select.' : 'Load a customer list to begin.'));
+    return;
+  }
+  els.card.replaceChildren(
+    h('div', { class: 'lbl' }, 'Selected tenant'),
+    h('div', { class: 'name' }, e.t.name),
+    h('div', { class: 'dom' }, e.t.domain || 'No domain in CSV'),
+    h('div', { class: 'idline' }, h('span', { class: 'mono' }, e.t.id),
+      h('button', { class: 'btn small', type: 'button', onclick: async () => setStatus((await copyText(e.t.id)) ? 'Tenant ID copied.' : 'Could not copy.') }, 'Copy ID')));
+}
+
+function renderFooter() {
+  const e = selectedEntry();
+  els.selSummary.textContent = e ? `Selected: ${e.t.name}` : 'No tenant selected';
+}
+
+/* ---------- portals ---------- */
+function renderPortals() {
+  const e = selectedEntry();
+  els.portalHint.textContent = e ? '' : 'Select a tenant first';
+  const rows = state.portals.map((p, i) => {
+    const missing = e && p.needs.includes('domain') && !e.t.domain;
+    const disabled = !e || missing;
+    return h('div', {
+      class: 'row' + (i === state.portalCursor ? ' cursor' : '') + (disabled ? ' disabled' : '') + (p.id === state.lastPortalId ? ' selected' : ''),
+      role: 'option', id: 'p-' + i, 'data-i': i, 'aria-disabled': disabled ? 'true' : 'false',
+      title: missing ? 'This tenant has no domain in the CSV' : p.host,
+    },
+      h('div', { class: 'txt' }, h('span', { class: 'nm' }, p.name), h('div', { class: 'r2' }, p.host)),
+      p.needs.includes('domain') ? h('span', { class: 'tag' }, missing ? 'needs domain' : 'uses domain') : null);
+  });
+  els.portals.replaceChildren(...rows);
+  els.portals.setAttribute('aria-activedescendant', 'p-' + state.portalCursor);
+}
+
+function openPortal(portal, { newWindow = false, entry = null } = {}) {
+  const e = entry || selectedEntry();
+  if (!e) { setStatus('Select a tenant first.'); els.search.focus(); return; }
+  const built = buildPortalUrl(portal, e.t);
+  if (!built.ok) { showBanner('warn', built.reason); return; }
+  let w = null;
+  try { w = newWindow ? window.open(built.url, '_blank', 'popup=yes,width=1280,height=860') : window.open(built.url, '_blank'); }
+  catch (err) { w = null; }
+  state.lastPortalId = portal.id; store.setPref('lastPortalId', portal.id);
+  renderPortals();
+  if (!w) {
+    showBanner('warn', `Your browser blocked the new tab for ${portal.name}.`, [
+      { label: `Open ${portal.name}`, href: built.url },
+      { label: 'Copy link', onClick: async () => setStatus((await copyText(built.url)) ? 'Link copied.' : 'Could not copy the link.') },
+    ]);
+  } else {
+    try { w.opener = null; } catch (err) { /* cross-origin already */ }
+    if (!els.banner.hidden && els.banner.classList.contains('warn')) hideBanner();
+    setStatus(`Opened ${portal.name} for ${e.t.name}.`);
+  }
+}
+
+function lastUsedPortal() {
+  return state.portals.find((p) => p.id === state.lastPortalId) || state.portals[0];
+}
+function focusPortals() {
+  if (!selectedEntry()) return;
+  const i = state.portals.findIndex((p) => p.id === state.lastPortalId);
+  state.portalCursor = i >= 0 ? i : 0;
+  renderPortals(); els.portals.focus(); scrollPortalIntoView();
+}
+function scrollPortalIntoView() {
+  const el = $('p-' + state.portalCursor); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+}
+
+/* ---------- keyboard ---------- */
+function selectCursorTenant(opts) {
+  const r = state.results[state.cursor]; if (!r) return null;
+  selectEntry(r.e, opts); return r.e;
+}
+function pageRows() { return Math.max(1, Math.floor(viewportHeight() / ROW_H) - 1); }
+
+function onTenantKey(ev, fromInput) {
+  const mod = ev.ctrlKey || ev.metaKey;
+  switch (ev.key) {
+    case 'ArrowDown': ev.preventDefault(); moveCursor(1); break;
+    case 'ArrowUp': ev.preventDefault(); moveCursor(-1); break;
+    case 'PageDown': ev.preventDefault(); moveCursor(pageRows()); break;
+    case 'PageUp': ev.preventDefault(); moveCursor(-pageRows()); break;
+    case 'Home': if (!fromInput || mod) { ev.preventDefault(); state.cursor = 0; ensureCursorVisible(); } break;
+    case 'End': if (!fromInput || mod) { ev.preventDefault(); state.cursor = Math.max(0, state.results.length - 1); ensureCursorVisible(); } break;
+    case 'Enter': {
+      ev.preventDefault();
+      if (!state.results.length) { setStatus('No customer to select.'); break; }
+      const e = selectCursorTenant();
+      if (e && mod) openPortal(lastUsedPortal(), { entry: e }); else focusPortals();
+      break;
+    }
+    case 'Escape': ev.preventDefault(); clearSearch(); break;
+    case 'ArrowRight': if (!fromInput && selectedEntry()) { ev.preventDefault(); focusPortals(); } break;
+    case 'Backspace': if (!fromInput) { ev.preventDefault(); els.search.focus(); els.search.value = els.search.value.slice(0, -1); onSearchInput(); } break;
+    case 'ContextMenu': case 'F10':
+      if (ev.key === 'ContextMenu' || ev.shiftKey) { if (!fromInput) { ev.preventDefault(); openTenantMenuAtCursor(); } }
+      break;
+    default: break;
+  }
+}
+// Remember the last search that produced nothing strong once the user moves on to a different one.
+function trackQuery(rawNew) {
+  const nq = norm(rawNew), prev = state.lastQuery;
+  if (!prev) return;
+  const extended = nq.startsWith(prev.q), truncated = !!nq && prev.q.startsWith(nq) && !extended;
+  if (truncated) return;                           // backspacing: keep what we had
+  if (!extended) {                                 // replaced or cleared
+    if (prev.q.length >= 3 && prev.top < STRONG) state.missed = { q: prev.q, raw: prev.raw, at: Date.now() };
+  }
+  state.lastQuery = null;
+}
+function noteQueryResult() {
+  const q = norm(state.query);
+  if (q && !state.lastQuery) state.lastQuery = { q, raw: state.query, top: state.results.length ? state.results[0].score : 0 };
+}
+function clearSearch() {
+  if (!els.search.value && !state.query) return;
+  trackQuery('');
+  els.search.value = ''; state.query = ''; state.lastLearned = null;
+  runSearch(); els.search.focus();
+}
+function onSearchInput() {
+  trackQuery(els.search.value);
+  state.query = els.search.value; state.lastLearned = null;
+  runSearch(); noteQueryResult();
+}
+
+function onPortalKey(ev) {
+  const n = state.portals.length;
+  switch (ev.key) {
+    case 'ArrowDown': ev.preventDefault(); state.portalCursor = clamp(state.portalCursor + 1, 0, n - 1); renderPortals(); scrollPortalIntoView(); break;
+    case 'ArrowUp': ev.preventDefault(); state.portalCursor = clamp(state.portalCursor - 1, 0, n - 1); renderPortals(); scrollPortalIntoView(); break;
+    case 'Home': ev.preventDefault(); state.portalCursor = 0; renderPortals(); break;
+    case 'End': ev.preventDefault(); state.portalCursor = n - 1; renderPortals(); break;
+    case 'Enter': case ' ': ev.preventDefault(); openPortal(state.portals[state.portalCursor]); break;
+    case 'ArrowLeft': case 'Escape': ev.preventDefault(); els.search.focus(); break;
+    case 'ContextMenu': case 'F10':
+      if (ev.key === 'ContextMenu' || ev.shiftKey) { ev.preventDefault(); openPortalMenuAtCursor(); }
+      break;
+    default: break;
+  }
+}
+
+function onGlobalKey(ev) {
+  if (els.modalRoot.firstChild || !els.menu.hidden) return;
+  const t = ev.target, tag = t && t.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if ((ev.key === 'k' && (ev.ctrlKey || ev.metaKey)) || (ev.key === '/' && tag !== 'BUTTON')) {
+    ev.preventDefault(); els.search.focus(); els.search.select(); return;
+  }
+  if (ev.key.length === 1 && !ev.ctrlKey && !ev.metaKey && !ev.altKey && ev.key !== ' ') els.search.focus(); // type-ahead from anywhere
+}
+
+/* ---------- context menu ---------- */
+let menuReturn = null;
+function showMenu(items, x, y) {
+  menuReturn = document.activeElement;
+  els.menu.replaceChildren(...items.map((it) => it.sep ? h('hr') :
+    h('button', { type: 'button', role: 'menuitem', disabled: !!it.disabled, onclick: () => { closeMenu(false); it.action(); } }, it.label)));
+  els.menu.hidden = false;
+  const r = els.menu.getBoundingClientRect();
+  els.menu.style.left = clamp(x, 4, window.innerWidth - r.width - 4) + 'px';
+  els.menu.style.top = clamp(y, 4, window.innerHeight - r.height - 4) + 'px';
+  const first = els.menu.querySelector('button:not([disabled])'); if (first) first.focus();
+}
+function closeMenu(restore = true) {
+  if (els.menu.hidden) return;
+  els.menu.hidden = true; els.menu.replaceChildren();
+  if (restore && menuReturn && menuReturn.focus) menuReturn.focus();
+}
+els.menu.addEventListener('keydown', (ev) => {
+  const btns = [...els.menu.querySelectorAll('button:not([disabled])')];
+  const i = btns.indexOf(document.activeElement);
+  if (ev.key === 'ArrowDown') { ev.preventDefault(); btns[(i + 1) % btns.length].focus(); }
+  else if (ev.key === 'ArrowUp') { ev.preventDefault(); btns[(i - 1 + btns.length) % btns.length].focus(); }
+  else if (ev.key === 'Home') { ev.preventDefault(); btns[0].focus(); }
+  else if (ev.key === 'End') { ev.preventDefault(); btns[btns.length - 1].focus(); }
+  else if (ev.key === 'Escape') { ev.preventDefault(); closeMenu(); }
+  else if (ev.key === 'Tab') { ev.preventDefault(); closeMenu(); }
+});
+document.addEventListener('pointerdown', (ev) => { if (!els.menu.hidden && !els.menu.contains(ev.target)) closeMenu(false); }, true);
+window.addEventListener('resize', () => closeMenu(false));
+window.addEventListener('blur', () => closeMenu(false));
+els.list.addEventListener('scroll', () => closeMenu(false), { passive: true });
+
+function tenantMenuItems(entry) {
+  const portal = lastUsedPortal();
+  const q = norm(state.query);
+  const mine = store.forTenant(entry.key);
+  const items = [
+    { label: 'Select', action: () => selectEntry(entry) },
+    { label: `Open ${portal.name}`, action: () => { selectEntry(entry); openPortal(portal, { entry }); } },
+    { label: 'Copy tenant ID', action: async () => setStatus((await copyText(entry.t.id)) ? 'Tenant ID copied.' : 'Could not copy.') },
   ];
-
-  /* ---------- storage (localStorage, falls back to memory) ---------- */
-  const mem = {};
-  let persisted = true;
-  try { localStorage.setItem('tl:probe','1'); localStorage.removeItem('tl:probe'); } catch { persisted = false; }
-  const store = {
-    get(k){ try { const v = localStorage.getItem(k); return v == null ? (mem[k] ?? null) : JSON.parse(v); } catch { return mem[k] ?? null; } },
-    set(k,v){ mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
-  };
-
-  /* ---------- state ---------- */
-  const byName = (a,b) => a.name.localeCompare(b.name, undefined, {sensitivity:'base'});
-  const cleanTenants = arr => Array.isArray(arr)
-    ? arr.filter(t => t && typeof t.id === 'string' && t.id).map(t => ({id:t.id, name:t.name || t.domain || t.id, domain:t.domain || ''})).sort(byName)
-    : [];
-  let tenants = cleanTenants(store.get('tl:tenants'));
-  let links = store.get('tl:links');
-  if (!Array.isArray(links) || !links.length) links = clone(DEFAULT_LINKS);
-  let recent = Array.isArray(store.get('tl:recent')) ? store.get('tl:recent') : [];
-  let selId = store.get('tl:last');
-  let query = '';
-  let filtered = [];
-
-  const saveTenants = () => store.set('tl:tenants', tenants);
-  const saveLinks = () => store.set('tl:links', links);
-  const cur = () => tenants.find(t => t.id === selId) || null;
-
-  /* ---------- helpers ---------- */
-  let toastTimer;
-  function toast(msg){
-    const el = $('#toast'); el.textContent = msg; el.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  if (mine.length) {
+    items.push({ sep: true });
+    if (q && store.has(q, entry.key)) items.push({ label: `Forget “${q}” for this tenant`, action: () => forgetAssoc(q, entry) });
+    items.push({ label: `Forget all learned searches (${mine.length})`, action: () => { store.forgetTenant(entry.key); afterAliasChange(`Forgot ${mine.length} learned search${mine.length === 1 ? '' : 'es'} for ${entry.t.name}.`); } });
   }
-  async function copy(text,label){
-    try { await navigator.clipboard.writeText(text); }
-    catch {
-      const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); } catch {} ta.remove();
+  return items;
+}
+function forgetAssoc(k, entry) { store.forget(k, entry.key); afterAliasChange(`Forgot “${k}” for ${entry.t.name}.`); }
+function afterAliasChange(msg) { refreshAliasMap(); updateCounts(); runSearch({ keepCursorOnSelected: true }); if (msg) setStatus(msg); }
+
+function openTenantMenuAtCursor() {
+  const r = state.results[state.cursor]; if (!r) return;
+  const row = $('t-' + state.cursor);
+  const rect = row ? row.getBoundingClientRect() : els.list.getBoundingClientRect();
+  showMenu(tenantMenuItems(r.e), rect.left + 24, rect.bottom - 8);
+}
+function portalMenuItems(portal) {
+  const e = selectedEntry();
+  const built = e ? buildPortalUrl(portal, e.t) : { ok: false };
+  return [
+    { label: 'Open', disabled: !e, action: () => openPortal(portal) },
+    { label: 'Open in new window', disabled: !e, action: () => openPortal(portal, { newWindow: true }) },
+    { label: 'Copy link', disabled: !built.ok, action: async () => setStatus((await copyText(built.url)) ? 'Link copied.' : 'Could not copy the link.') },
+  ];
+}
+function openPortalMenuAtCursor() {
+  const p = state.portals[state.portalCursor]; if (!p) return;
+  const row = $('p-' + state.portalCursor); const rect = row.getBoundingClientRect();
+  showMenu(portalMenuItems(p), rect.left + 24, rect.bottom - 8);
+}
+
+/* ---------- mouse ---------- */
+els.list.addEventListener('scroll', () => requestAnimationFrame(renderTenantRows), { passive: true });
+if (window.ResizeObserver) new ResizeObserver(() => renderTenantRows()).observe(els.list);
+els.list.addEventListener('click', (ev) => {
+  const row = ev.target.closest('.row'); if (!row) return;
+  state.cursor = Number(row.dataset.i);
+  const e = selectCursorTenant();
+  if (e) focusPortals();
+});
+els.list.addEventListener('contextmenu', (ev) => {
+  const row = ev.target.closest('.row'); if (!row) return;
+  ev.preventDefault();
+  state.cursor = Number(row.dataset.i); renderTenantRows();
+  showMenu(tenantMenuItems(state.results[state.cursor].e), ev.clientX, ev.clientY);
+});
+els.portals.addEventListener('click', (ev) => {
+  const row = ev.target.closest('.row'); if (!row) return;
+  state.portalCursor = Number(row.dataset.i); renderPortals();
+  if (!selectedEntry()) { setStatus('Select a tenant first.'); els.search.focus(); return; }
+  openPortal(state.portals[state.portalCursor]);
+});
+els.portals.addEventListener('contextmenu', (ev) => {
+  const row = ev.target.closest('.row'); if (!row) return;
+  ev.preventDefault();
+  state.portalCursor = Number(row.dataset.i); renderPortals();
+  showMenu(portalMenuItems(state.portals[state.portalCursor]), ev.clientX, ev.clientY);
+});
+els.search.addEventListener('input', onSearchInput);
+els.search.addEventListener('keydown', (ev) => onTenantKey(ev, true));
+els.list.addEventListener('keydown', (ev) => onTenantKey(ev, false));
+els.portals.addEventListener('keydown', onPortalKey);
+document.addEventListener('keydown', onGlobalKey);
+
+/* ---------- splitter ---------- */
+function applySplit(pct) { els.panes.style.setProperty('--split', pct + '%'); }
+function splitFromX(x) {
+  const r = els.panes.getBoundingClientRect(), inner = r.width - 24 - 8;
+  const px = clamp(x - r.left - 12, 280, Math.max(280, inner - 240));
+  return Math.round((px / (r.width - 24)) * 1000) / 10;
+}
+els.splitter.addEventListener('pointerdown', (ev) => {
+  els.splitter.setPointerCapture(ev.pointerId); els.splitter.classList.add('drag'); ev.preventDefault();
+});
+els.splitter.addEventListener('pointermove', (ev) => {
+  if (els.splitter.hasPointerCapture(ev.pointerId)) applySplit(splitFromX(ev.clientX));
+});
+const endDrag = (ev) => {
+  if (!els.splitter.classList.contains('drag')) return;
+  els.splitter.classList.remove('drag');
+  const v = parseFloat(els.panes.style.getPropertyValue('--split'));
+  if (Number.isFinite(v)) store.setPref('splitterPosition', clamp(v, 25, 85));
+};
+els.splitter.addEventListener('pointerup', endDrag);
+els.splitter.addEventListener('pointercancel', endDrag);
+els.splitter.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+  ev.preventDefault();
+  const cur = parseFloat(els.panes.style.getPropertyValue('--split')) || 62;
+  const next = clamp(cur + (ev.key === 'ArrowLeft' ? -2 : 2), 25, 85);
+  applySplit(next); store.setPref('splitterPosition', next);
+});
+
+/* ---------- data loading ---------- */
+function setTenants(tenants, meta) {
+  state.tenants = tenants;
+  state.index = buildIndex(tenants);
+  state.entryByKey = new Map(state.index.map((e) => [e.key, e]));
+  state.allResults = state.index.map((e) => ({ e, score: 0, via: null }));
+  state.meta = meta;
+  if (!state.entryByKey.has(state.selectedKey)) state.selectedKey = null;
+  refreshAliasMap();
+  runSearch({ keepCursorOnSelected: false });
+  renderSelected(); renderPortals(); renderFooter();
+}
+
+function summarise(res, name) {
+  const s = res.stats, bits = [];
+  const skipped = s.skippedNoId + s.skippedSparse;
+  if (skipped) bits.push(`${skipped} row${skipped === 1 ? '' : 's'} skipped`);
+  if (s.duplicates) bits.push(`${s.duplicates} duplicate ID${s.duplicates === 1 ? '' : 's'} merged`);
+  if (s.missingDomain) bits.push(`${s.missingDomain} without a domain`);
+  if (s.unusualIds) bits.push(`${s.unusualIds} ID${s.unusualIds === 1 ? '' : 's'} that don’t look like GUIDs`);
+  if (s.unterminatedQuote) bits.push('an unclosed quote near the end');
+  if (s.replacementChars) bits.push('some characters could not be decoded (is the file UTF-8?)');
+  return { text: `${nf.format(res.tenants.length)} customers loaded from ${name}.` + (bits.length ? ' Heads up: ' + bits.join(', ') + '.' : ''), warn: bits.length > 0 };
+}
+
+function showImportDetails(res, name) {
+  const s = res.stats;
+  openModal('Import notes', (body) => {
+    body.append(h('p', null, `${name}: ${nf.format(s.rows)} data rows read, ${nf.format(res.tenants.length)} customers kept.`),
+      h('ul', { class: 'ul' },
+        s.headerSkipped ? h('li', null, 'First row treated as a header.') : null,
+        s.skippedNoId ? h('li', null, `${s.skippedNoId} rows had no tenant ID and were skipped.`) : null,
+        s.skippedSparse ? h('li', null, `${s.skippedSparse} rows had fewer than two usable fields and were skipped.`) : null,
+        s.duplicates ? h('li', null, `${s.duplicates} rows repeated a tenant ID. They were merged into the first occurrence.`) : null,
+        s.missingDomain ? h('li', null, `${s.missingDomain} customers have no domain. Portals that need a domain are disabled for them.`) : null,
+        s.unusualIds ? h('li', null, `${s.unusualIds} tenant IDs are not GUIDs. Check that the columns are in the order TenantId, Name, Domain.`) : null,
+        s.unterminatedQuote ? h('li', null, 'A quoted field was never closed, so the rows after it may be merged.') : null));
+    if (res.issues.length) {
+      body.append(h('p', null, 'Skipped rows:'), h('ul', { class: 'ul' }, res.issues.map((i) => h('li', null, `Row ${i.row}: ${i.reason}`))));
     }
-    toast('Copied ' + label);
-  }
-  const host = u => { try { return new URL(u.replace(/\{[^}]*\}/g,'x')).hostname; } catch { return ''; } };
-  const safeColor = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#555555';
-  const needsDomain = l => l.url.includes('{domain}');
+  });
+}
 
-  /* ---------- filtering ---------- */
-  function rank(t,q){
-    const n = t.name.toLowerCase(), d = t.domain.toLowerCase();
-    if (n.startsWith(q)) return 0;
-    if (d.startsWith(q)) return 1;
-    if (n.split(/[\s\-_.,()]+/).some(w => w.startsWith(q))) return 2;
-    if (n.includes(q)) return 3;
-    if (d.includes(q) || t.id.toLowerCase().includes(q)) return 4;
-    return -1;
-  }
-  function applyFilter(){
-    const q = query.trim().toLowerCase();
-    if (!q) {
-      filtered = tenants.slice();
-    } else {
-      filtered = tenants.map(t => [rank(t,q), t]).filter(x => x[0] >= 0)
-        .sort((a,b) => a[0]-b[0] || byName(a[1],b[1])).map(x => x[1]);
-      selId = filtered.length ? filtered[0].id : null;
-    }
-    renderList(); renderRecent(); renderHead(); updateLinkState();
-  }
-
-  /* ---------- rendering ---------- */
-  function renderList(){
-    const ul = $('#tenants');
-    if (!filtered.length) {
-      ul.innerHTML = `<li class="none">${tenants.length ? 'No customer matches that.' : 'No customers yet.'}</li>`;
+async function importFile(file) {
+  if (!file) return;
+  try {
+    const text = decodeBytes(await file.arrayBuffer());
+    const res = parseCustomers(text);
+    if (!res.tenants.length) {
+      showBanner('error', `No customers found in ${file.name}. Expected columns TenantId, Name, Domain (comma separated, with or without a header row).`);
       return;
     }
-    ul.innerHTML = filtered.map(t =>
-      `<li role="option" data-id="${esc(t.id)}" aria-selected="${t.id === selId}"><span class="n">${esc(t.name)}</span><span class="d">${esc(t.domain || 'no domain')}</span></li>`
-    ).join('');
-    scrollSel();
-  }
-  function scrollSel(){ $('#tenants [aria-selected="true"]')?.scrollIntoView({block:'nearest'}); }
-  function markSelected(){
-    $('#tenants [aria-selected="true"]')?.setAttribute('aria-selected','false');
-    const el = [...document.querySelectorAll('#tenants li[data-id]')].find(li => li.dataset.id === selId);
-    if (el) { el.setAttribute('aria-selected','true'); el.scrollIntoView({block:'nearest'}); }
-  }
-  function renderRecent(){
-    const box = $('#recent');
-    const items = query ? [] : recent.map(id => tenants.find(t => t.id === id)).filter(Boolean).slice(0,4);
-    box.innerHTML = items.map(t => `<button data-id="${esc(t.id)}" title="${esc(t.name)}">${esc(t.name)}</button>`).join('');
-  }
-  function renderHead(){
-    const h = $('#head'), t = cur();
-    $('#q').placeholder = tenants.length ? `Search ${tenants.length} customer${tenants.length === 1 ? '' : 's'}` : 'Search customers';
-    if (!tenants.length) {
-      h.innerHTML = `<div class="empty"><h1>No customers yet</h1><p>Import your Customers.csv once and it stays saved in this browser.</p><button class="btn primary" id="emptyImport">Import customers</button></div>`;
-      $('#links').hidden = true; $('#hint').hidden = true;
-      return;
-    }
-    $('#links').hidden = false; $('#hint').hidden = false;
-    if (!t) { h.innerHTML = `<h1>Pick a customer</h1><p class="sub">Start typing a name or domain on the left.</p>`; return; }
-    h.innerHTML = `<h1>${esc(t.name)}</h1><div class="chips">
-      <button class="chip" data-copy="${esc(t.id)}" data-label="tenant ID" title="Copy tenant ID">${esc(t.id)}</button>
-      ${t.domain ? `<button class="chip" data-copy="${esc(t.domain)}" data-label="domain" title="Copy domain">${esc(t.domain)}</button>` : `<span class="chip" title="Exchange and Teams need a domain">no domain on file</span>`}
-    </div>`;
-  }
-  function renderLinks(){
-    $('#links').innerHTML = links.map((l,i) =>
-      `<button class="link" data-i="${i}"><span class="tile" style="background:${safeColor(l.color)}">${esc(l.glyph)}</span><span class="lname">${esc(l.name)}</span><span class="lhost">${esc(host(l.url))}</span>${i < 9 ? `<kbd class="kbd">Alt ${i+1}</kbd>` : ''}</button>`
-    ).join('');
-    $('#hint').textContent = `Type to search. Up and down pick a customer, Enter or right arrow moves to the portals, Alt+1 to Alt+${Math.min(links.length,9)} opens a portal directly.`;
-    updateLinkState();
-  }
-  function updateLinkState(){
-    const t = cur();
-    document.querySelectorAll('#links .link').forEach(b => {
-      const l = links[+b.dataset.i];
-      b.disabled = !t;
-      const missing = !!(t && l && needsDomain(l) && !t.domain);
-      b.classList.toggle('nodomain', missing);
-      b.title = missing ? 'This customer has no domain saved, so this portal cannot be opened' : '';
-    });
-  }
+    if (state.meta && state.meta.source === 'sample') state.tenants.forEach((t) => store.forgetTenant(t.id));
+    setTenants(res.tenants, { source: 'file', name: file.name });
+    const saved = store.saveCustomers(text, file.name);
+    const sum = summarise(res, file.name);
+    const actions = sum.warn ? [{ label: 'Details', onClick: () => showImportDetails(res, file.name) }] : [];
+    showBanner(sum.warn ? 'warn' : 'info', sum.text + (saved ? '' : ' (Too large or storage unavailable: it will need loading again next visit.)'), actions);
+    setStatus('Learned searches were kept.');
+  } catch (err) {
+    showBanner('error', `Could not read ${file.name}: ${err && err.message ? err.message : 'unknown error'}.`);
+  } finally { els.file.value = ''; }
+}
 
-  /* ---------- selection & launching ---------- */
-  function select(id){ selId = id; markSelected(); renderHead(); updateLinkState(); }
+function loadSample() {
+  const res = parseCustomers(SAMPLE_CSV);
+  setTenants(res.tenants, { source: 'sample', name: 'sample data' });
+  store.saveCustomers(SAMPLE_CSV, 'sample data');
+  showBanner('info', 'Sample data loaded. Try it: search “acme” (no match), then search “bar” and select Bar Ltd. Next time, “acme” will find Bar Ltd.');
+  els.search.focus();
+}
 
-  function launch(i){
-    const t = cur(), l = links[i];
-    if (!l) return;
-    if (!t) { toast('Pick a customer first'); return; }
-    if (needsDomain(l) && !t.domain) { toast(`${t.name} has no domain saved. Add one under Manage.`); return; }
-    const url = l.url.replaceAll('{tenant}', encodeURIComponent(t.id)).replaceAll('{domain}', encodeURIComponent(t.domain));
-    const a = document.createElement('a');
-    a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-    document.body.appendChild(a); a.click(); a.remove();
-    const btn = document.querySelector(`#links .link[data-i="${i}"]`);
-    if (btn) { btn.classList.add('flash'); setTimeout(() => btn.classList.remove('flash'), 350); }
-    toast(`Opened ${l.name} for ${t.name}`);
-    store.set('tl:last', t.id);
-    recent = [t.id, ...recent.filter(x => x !== t.id)].slice(0,6);
-    store.set('tl:recent', recent);
-    if (!query) renderRecent();
-  }
+els.btnLoad.addEventListener('click', () => els.file.click());
+els.file.addEventListener('change', () => importFile(els.file.files[0]));
 
-  /* ---------- events: left pane ---------- */
-  const qEl = $('#q');
-  qEl.addEventListener('input', () => { query = qEl.value; applyFilter(); });
-  qEl.addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (!filtered.length) return;
-      let idx = filtered.findIndex(t => t.id === selId);
-      idx = e.key === 'ArrowDown' ? Math.min(filtered.length-1, idx+1) : Math.max(0, idx < 0 ? 0 : idx-1);
-      select(filtered[idx].id);
-    } else if (e.key === 'Enter' || (e.key === 'ArrowRight' && qEl.selectionStart === qEl.value.length)) {
-      if (cur()) { e.preventDefault(); $('#links .link:not(:disabled)')?.focus(); }
-    } else if (e.key === 'Escape') {
-      if (qEl.value) { qEl.value = ''; query = ''; applyFilter(); }
+let dragDepth = 0;
+const hasFiles = (ev) => ev.dataTransfer && [...ev.dataTransfer.types].includes('Files');
+window.addEventListener('dragenter', (ev) => { if (hasFiles(ev)) { dragDepth++; els.drop.hidden = false; } });
+window.addEventListener('dragleave', (ev) => { if (hasFiles(ev) && --dragDepth <= 0) { dragDepth = 0; els.drop.hidden = true; } });
+window.addEventListener('dragover', (ev) => { if (hasFiles(ev)) ev.preventDefault(); });
+window.addEventListener('drop', (ev) => {
+  if (!hasFiles(ev)) return;
+  ev.preventDefault(); dragDepth = 0; els.drop.hidden = true;
+  importFile(ev.dataTransfer.files[0]);
+});
+
+/* ---------- modal ---------- */
+let modalReturn = null;
+function openModal(title, build, footerBuild) {
+  closeMenu(false);
+  modalReturn = document.activeElement;
+  const body = h('div', { class: 'body' });
+  const dlg = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    h('header', null, h('h2', null, title), h('button', { class: 'btn small', type: 'button', onclick: closeModal }, 'Close')), body);
+  if (footerBuild) { const f = h('footer'); footerBuild(f); dlg.append(f); }
+  build(body);
+  const backdrop = h('div', { class: 'backdrop', onmousedown: (ev) => { if (ev.target === backdrop) closeModal(); } }, dlg);
+  backdrop.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') { ev.preventDefault(); closeModal(); }
+    else if (ev.key === 'Tab') {
+      const f = [...dlg.querySelectorAll('button, input, a[href]')].filter((x) => !x.disabled);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
     }
   });
-  $('#tenants').addEventListener('click', e => {
-    const li = e.target.closest('li[data-id]'); if (li) select(li.dataset.id);
-  });
-  $('#recent').addEventListener('click', e => {
-    const b = e.target.closest('button[data-id]'); if (!b) return;
-    select(b.dataset.id); $('#links .link:not(:disabled)')?.focus();
-  });
+  els.modalRoot.replaceChildren(backdrop);
+  const focusTarget = dlg.querySelector('input') || dlg.querySelector('button'); if (focusTarget) focusTarget.focus();
+}
+function closeModal() {
+  els.modalRoot.replaceChildren();
+  if (modalReturn && modalReturn.focus && document.contains(modalReturn)) modalReturn.focus(); else els.search.focus();
+}
 
-  /* ---------- events: right pane ---------- */
-  $('#links').addEventListener('click', e => { const b = e.target.closest('.link'); if (b && !b.disabled) launch(+b.dataset.i); });
-  $('#links').addEventListener('keydown', e => {
-    const all = [...document.querySelectorAll('#links .link:not(:disabled)')];
-    const i = all.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown') { e.preventDefault(); all[Math.min(all.length-1, i+1)]?.focus(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); all[Math.max(0, i-1)]?.focus(); }
-    else if (e.key === 'Home') { e.preventDefault(); all[0]?.focus(); }
-    else if (e.key === 'End') { e.preventDefault(); all[all.length-1]?.focus(); }
-    else if (e.key === 'ArrowLeft' || e.key === 'Escape') { e.preventDefault(); qEl.focus(); }
-  });
-  $('#head').addEventListener('click', e => {
-    const c = e.target.closest('[data-copy]'); if (c) copy(c.dataset.copy, c.dataset.label);
-    if (e.target.id === 'emptyImport') openDialog('customers');
-  });
+function openLearnedModal() {
+  let filter = '', confirmAll = 0;
+  const listEl = h('div');
+  const note = h('p', { class: 'muted' }, 'These build up on their own: when you search for something and select a customer, the search is remembered for that customer. Forgetting one only removes that link.');
+  const input = h('input', { type: 'text', placeholder: 'Filter learned searches', 'aria-label': 'Filter learned searches', oninput: (ev) => { filter = norm(ev.target.value); draw(); } });
 
-  /* ---------- global keys ---------- */
-  document.addEventListener('keydown', e => {
-    if ($('#dlg').open) return;
-    if (e.altKey && /^Digit[1-9]$/.test(e.code)) { e.preventDefault(); launch(+e.code.slice(5) - 1); return; }
-    const tag = document.activeElement && document.activeElement.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) qEl.focus();
-  });
-
-  /* ---------- splitter ---------- */
-  const split = $('#split');
-  const setLeft = w => {
-    const max = Math.max(260, window.innerWidth - 340);
-    w = Math.min(Math.max(w, 220), max);
-    document.documentElement.style.setProperty('--left', w + 'px');
-    return w;
-  };
-  setLeft(+store.get('tl:split') || 340);
-  split.addEventListener('pointerdown', e => { split.setPointerCapture(e.pointerId); split.classList.add('drag'); });
-  split.addEventListener('pointermove', e => { if (split.classList.contains('drag')) setLeft(e.clientX); });
-  split.addEventListener('pointerup', e => {
-    split.classList.remove('drag'); split.releasePointerCapture(e.pointerId);
-    store.set('tl:split', setLeft(e.clientX));
-  });
-  split.addEventListener('keydown', e => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    const w = $('.left').getBoundingClientRect().width + (e.key === 'ArrowRight' ? 20 : -20);
-    store.set('tl:split', setLeft(w));
-  });
-
-  /* ---------- CSV ---------- */
-  function parseCSV(text){
-    text = text.replace(/^\uFEFF/, '');
-    const firstLine = text.split(/\r?\n/).find(l => l.trim()) || '';
-    const delim = [',',';','\t'].map(d => [d, firstLine.split(d).length]).sort((a,b) => b[1]-a[1])[0][0];
-    const rows = []; let row = [], cell = '', q = false;
-    for (let i = 0; i < text.length; i++) {
-      const c = text[i];
-      if (q) {
-        if (c === '"') { if (text[i+1] === '"') { cell += '"'; i++; } else q = false; }
-        else cell += c;
-      } else if (c === '"') q = true;
-      else if (c === delim) { row.push(cell); cell = ''; }
-      else if (c === '\n' || c === '\r') {
-        if (c === '\r' && text[i+1] === '\n') i++;
-        row.push(cell); cell = ''; rows.push(row); row = [];
-      } else cell += c;
-    }
-    row.push(cell); rows.push(row);
-    return rows.map(r => r.map(x => x.trim())).filter(r => r.some(x => x));
+  function draw() {
+    const rows = store.list().map((r) => ({ ...r, e: state.entryByKey.get(r.tenantKey) }))
+      .filter((r) => !filter || r.key.includes(filter) || (r.e && norm(r.e.t.name).includes(filter)))
+      .sort((a, b) => a.key.localeCompare(b.key) || b.uses - a.uses);
+    if (!rows.length) { listEl.replaceChildren(h('p', { class: 'muted' }, store.count() ? 'Nothing matches that filter.' : 'Nothing learned yet.')); return; }
+    listEl.replaceChildren(...rows.map((r) => h('div', { class: 'lrow' + (r.e ? '' : ' gone') },
+      h('div', { class: 'main' },
+        h('div', null, `“${r.key}” → ${r.e ? r.e.t.name : 'Not in the current customer list'}`),
+        h('div', { class: 'meta' }, `${r.e ? (r.e.t.domain || 'no domain') + ' · ' : r.tenantKey + ' · '}used ${r.uses} time${r.uses === 1 ? '' : 's'}, last ${ago(r.lastUsed)}`)),
+      h('button', { class: 'btn small', type: 'button', onclick: () => { store.forget(r.key, r.tenantKey); afterAliasChange(); draw(); } }, 'Forget'))));
   }
-  function parseTenants(text){
-    const rows = parseCSV(text);
-    if (!rows.length) return {list:[], skipped:0, badIds:0};
-    const norm = s => s.toLowerCase().replace(/[^a-z]/g,'');
-    const H = { id:['tenantid','id','customertenantid','tenant','microsoftid','customerid'],
-                name:['name','customername','displayname','company','companyname','customer'],
-                domain:['domain','defaultdomain','primarydomain','onmicrosoftdomain','domainname'] };
-    const hdr = rows[0].map(norm);
-    const find = k => hdr.findIndex(h => H[k].includes(h));
-    let map = {id:0, name:1, domain:2}, start = 0;
-    const hasHeader = ['id','name','domain'].some(k => find(k) >= 0);
-    if (hasHeader) {
-      start = 1;
-      ['id','name','domain'].forEach((k,pos) => { const f = find(k); if (f >= 0) map[k] = f; });
-    } else if (!GUID.test(rows[0][0] || '')) {
-      start = 1; // unrecognised header row, positional columns
-    }
-    const list = []; let skipped = 0, badIds = 0;
-    for (const r of rows.slice(start)) {
-      const id = (r[map.id] || '').trim();
-      if (!id) { skipped++; continue; }
-      const domain = (r[map.domain] || '').trim();
-      const name = (r[map.name] || '').trim() || domain || id;
-      if (!GUID.test(id)) badIds++;
-      list.push({id, name, domain});
-    }
-    return {list, skipped, badIds};
-  }
-  function doImport(mode){
-    const text = $('#paste').value;
-    if (!text.trim()) { $('#impMsg').textContent = 'Paste CSV text or choose a file first.'; return; }
-    const {list, skipped, badIds} = parseTenants(text);
-    if (!list.length) { $('#impMsg').textContent = 'No usable rows found. The first column needs a Tenant ID.'; return; }
-    let added = 0, updated = 0;
-    if (mode === 'replace') { tenants = []; }
-    const index = new Map(tenants.map((t,i) => [t.id.toLowerCase(), i]));
-    for (const t of list) {
-      const k = t.id.toLowerCase();
-      if (index.has(k)) { tenants[index.get(k)] = t; updated++; }
-      else { index.set(k, tenants.push(t) - 1); added++; }
-    }
-    tenants.sort(byName); saveTenants();
-    if (!cur()) selId = null;
-    $('#impMsg').textContent = `${added} added, ${updated} updated` + (skipped ? `, ${skipped} skipped (no tenant ID)` : '') +
-      (badIds ? `. ${badIds} ID${badIds === 1 ? ' is' : 's are'} not a valid GUID, so check those rows.` : '.');
-    $('#paste').value = '';
-    refreshAll(); renderManageList();
-  }
-  const csvCell = s => /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  openModal('Learned searches', (body) => {
+    body.append(note, input, listEl); draw();
+  }, (f) => {
+    const forgetAll = h('button', { class: 'btn', type: 'button', onclick: () => {
+      if (!store.count()) return;
+      if (Date.now() - confirmAll > 4000) { confirmAll = Date.now(); forgetAll.textContent = 'Click again to forget everything'; return; }
+      store.forgetAll(); afterAliasChange('Forgot all learned searches.'); forgetAll.textContent = 'Forget all'; draw();
+    } }, 'Forget all');
+    f.append(forgetAll,
+      h('button', { class: 'btn', type: 'button', onclick: () => { store.clearCustomers(); setTenants([], null); showBanner('info', 'Saved customer list removed. Learned searches were kept.'); closeModal(); } }, 'Remove saved customer list'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { applySplit(62); store.setPref('splitterPosition', 62); setStatus('Layout reset.'); } }, 'Reset layout'),
+      h('span', { class: 'muted' }, store.persistent ? 'Stored only in this browser.' : 'Storage is unavailable, so nothing is kept after you close this tab.'));
+  });
+}
+els.btnLearned.addEventListener('click', openLearnedModal);
 
-  /* ---------- dialog ---------- */
-  const dlg = $('#dlg');
-  function openDialog(tab){ showTab(tab || 'customers'); renderManageList(); renderEditor(); if (!dlg.open) dlg.showModal(); }
-  function showTab(name){
-    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
-    $('#tab-customers').hidden = name !== 'customers';
-    $('#tab-portals').hidden = name !== 'portals';
-  }
-  $('#manageBtn').addEventListener('click', () => openDialog('customers'));
-  $('#dlgClose').addEventListener('click', () => dlg.close());
-  dlg.addEventListener('close', () => { qEl.focus(); });
-  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+/* ---------- init ---------- */
+function init() {
+  store = createStore(safeStorage());
+  store.load();
+  const v = validatePortals(PORTALS);
+  state.portals = v.portals;
+  if (v.errors.length) showBanner('error', 'Portal configuration problem: ' + v.errors.join(' '));
+  const prefs = store.prefs();
+  applySplit(prefs.splitterPosition);
+  state.lastPortalId = prefs.lastPortalId && state.portals.some((p) => p.id === prefs.lastPortalId) ? prefs.lastPortalId : null;
+  state.portalCursor = Math.max(0, state.portals.findIndex((p) => p.id === state.lastPortalId));
+  if (store.loadNote) showBanner('warn', store.loadNote);
+  else if (!store.persistent) showBanner('warn', 'Browser storage is unavailable. Learned searches and settings will be lost when you close this tab.');
 
-  $('#file').addEventListener('change', e => {
-    const f = e.target.files[0]; if (!f) return;
-    const r = new FileReader();
-    r.onload = () => { $('#paste').value = String(r.result); $('#impMsg').textContent = `Loaded ${f.name}. Choose Add to list or Replace list.`; };
-    r.onerror = () => { $('#impMsg').textContent = 'Could not read that file.'; };
-    r.readAsText(f);
-  });
-  $('#impAdd').addEventListener('click', () => doImport('merge'));
-  $('#impReplace').addEventListener('click', () => doImport('replace'));
-  $('#expCsv').addEventListener('click', () => {
-    const csv = 'TenantId,Name,Domain\n' + tenants.map(t => [t.id,t.name,t.domain].map(csvCell).join(',')).join('\n');
-    $('#paste').value = csv; copy(csv, 'CSV');
-  });
-  $('#nAdd').addEventListener('click', () => {
-    const id = $('#nId').value.trim(), name = $('#nName').value.trim(), domain = $('#nDom').value.trim();
-    if (!id) { $('#impMsg').textContent = 'A tenant ID is required.'; return; }
-    const i = tenants.findIndex(t => t.id.toLowerCase() === id.toLowerCase());
-    const t = {id, name: name || domain || id, domain};
-    if (i >= 0) tenants[i] = t; else tenants.push(t);
-    tenants.sort(byName); saveTenants();
-    $('#nId').value = $('#nName').value = $('#nDom').value = '';
-    $('#impMsg').textContent = (i >= 0 ? 'Updated ' : 'Added ') + t.name + (GUID.test(id) ? '.' : '. That ID is not a valid GUID.');
-    refreshAll(); renderManageList();
-  });
-  function renderManageList(){
-    $('#listHead').textContent = `Saved customers (${tenants.length})`;
-    $('#manageList').innerHTML = tenants.map(t =>
-      `<div class="mrow"><span title="${esc(t.id)}">${esc(t.name)}</span><span class="m">${esc(t.domain || 'no domain')}</span><button class="btn small" data-del="${esc(t.id)}">Remove</button></div>`
-    ).join('');
-    $('#storeNote').textContent = persisted
-      ? 'Everything here is saved in this browser and stays after you close the tab.'
-      : 'This browser is blocking storage, so changes will be lost when the page closes.';
-  }
-  $('#manageList').addEventListener('click', e => {
-    const b = e.target.closest('[data-del]'); if (!b) return;
-    tenants = tenants.filter(t => t.id !== b.dataset.del); saveTenants();
-    if (!cur()) selId = null;
-    refreshAll(); renderManageList();
-  });
-  function twoStep(btn, label, fn){
-    let t;
-    btn.addEventListener('click', () => {
-      if (btn.dataset.armed) { clearTimeout(t); delete btn.dataset.armed; btn.textContent = label; fn(); return; }
-      btn.dataset.armed = '1'; btn.textContent = 'Click again to confirm';
-      t = setTimeout(() => { delete btn.dataset.armed; btn.textContent = label; }, 3000);
-    });
-  }
-  twoStep($('#clearAll'), 'Remove all customers', () => {
-    tenants = []; recent = []; selId = null; saveTenants(); store.set('tl:recent', recent);
-    refreshAll(); renderManageList(); $('#impMsg').textContent = 'All customers removed.';
-  });
-
-  /* ---------- portal editor ---------- */
-  function renderEditor(){
-    $('#editor').innerHTML = links.map((l,i) =>
-      `<div class="prow" data-i="${i}">
-        <input type="color" data-f="color" value="${safeColor(l.color).slice(0,7)}" aria-label="Colour">
-        <input data-f="name" value="${esc(l.name)}" placeholder="Name" aria-label="Name">
-        <input data-f="glyph" class="glyph" maxlength="3" value="${esc(l.glyph)}" aria-label="Short label">
-        <div class="acts">
-          <button class="btn small" data-act="up" title="Move up" aria-label="Move up">&uarr;</button>
-          <button class="btn small" data-act="down" title="Move down" aria-label="Move down">&darr;</button>
-          <button class="btn small danger" data-act="del">Remove</button>
-        </div>
-        <input data-f="url" class="url" spellcheck="false" value="${esc(l.url)}" placeholder="https://example.com/{tenant}" aria-label="URL template">
-      </div>`
-    ).join('');
-  }
-  $('#editor').addEventListener('input', e => {
-    const f = e.target.dataset.f, row = e.target.closest('.prow'); if (!f || !row) return;
-    links[+row.dataset.i][f] = e.target.value; saveLinks(); renderLinks();
-  });
-  $('#editor').addEventListener('click', e => {
-    const b = e.target.closest('[data-act]'); if (!b) return;
-    const i = +b.closest('.prow').dataset.i;
-    if (b.dataset.act === 'del') links.splice(i,1);
-    else {
-      const j = b.dataset.act === 'up' ? i-1 : i+1;
-      if (j < 0 || j >= links.length) return;
-      [links[i], links[j]] = [links[j], links[i]];
-    }
-    saveLinks(); renderEditor(); renderLinks();
-  });
-  $('#addPortal').addEventListener('click', () => {
-    links.push({name:'New portal', glyph:'NP', color:'#475569', url:'https://example.com/{tenant}'});
-    saveLinks(); renderEditor(); renderLinks();
-  });
-  twoStep($('#resetPortals'), 'Reset to defaults', () => {
-    links = clone(DEFAULT_LINKS); saveLinks(); renderEditor(); renderLinks();
-  });
-
-  /* ---------- boot ---------- */
-  function refreshAll(){ applyFilterKeep(); }
-  function applyFilterKeep(){
-    // re-filter without overriding the current selection when the query is empty
-    const keep = selId;
-    applyFilter();
-    if (!query.trim()) { selId = keep && tenants.some(t => t.id === keep) ? keep : null; renderList(); renderHead(); updateLinkState(); }
-  }
-
-  if (selId && !tenants.some(t => t.id === selId)) selId = null;
-  renderLinks();
-  applyFilterKeep();
-  qEl.focus();
-})();
+  const cached = store.loadCustomers();
+  if (cached) {
+    const res = parseCustomers(cached.text);
+    state.selectedKey = prefs.lastTenantId;
+    setTenants(res.tenants, { source: cached.name === 'sample data' ? 'sample' : 'file', name: cached.name });
+  } else { setTenants([], null); }
+  updateCounts();
+  els.search.focus();
+}
+init();
 </script>
 </body>
 </html>
