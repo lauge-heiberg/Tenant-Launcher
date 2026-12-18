@@ -11,6 +11,12 @@ https://lauge-heiberg.github.io/tenantlauncher/
 
 The preview opens with made-up sample customers already loaded, so you can try the search and the keyboard navigation straight away. Add `?demo` to the address to get the same on any other host, for example when serving the folder locally. Learned searches and loaded customers are stored in your own browser only.
 
+## Download
+
+Get the latest single-file version here: https://github.com/lauge-heiberg/tenantlauncher/releases/latest
+
+Download `TenantLauncher.html`, save it anywhere and double-click it. There is nothing to install. To make a new release, push a tag such as `v1.0.1`: a GitHub Action then builds the file with `node scripts/build-single-file.mjs` and publishes it.
+
 ## Running it
 
 There is no build step and no dependencies. Open `index.html` in a browser, then load your `Customers.csv` (or use the sample data). The scripts are plain `<script>` files, so it also works when opened straight from disk.
