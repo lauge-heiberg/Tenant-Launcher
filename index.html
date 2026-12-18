@@ -185,10 +185,10 @@ button, input { font: inherit; color: inherit; }
 .selected-card .dom { color: var(--muted); overflow-wrap: anywhere; }
 .selected-card .idline { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--muted); }
 .selected-card .idline .mono { overflow-wrap: anywhere; }
-/* portals: app selector grid (3 columns at the default pane width), moved with the arrow keys */
+/* portals: app selector grid, 3 columns, moved with the arrow keys */
 .portals {
   flex: 1; min-height: 0; overflow-y: auto; outline: none; position: relative;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); grid-auto-rows: min-content;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: min-content;
   gap: 8px; padding: 12px; align-content: start;
 }
 .portals:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
@@ -1123,7 +1123,7 @@ function renderPortals() {
       h('span', { class: 'ico', style: '--h:' + (PORTAL_LOOK[p.id] ? PORTAL_LOOK[p.id][1] : 200), 'aria-hidden': 'true' }, PORTAL_LOOK[p.id] ? PORTAL_LOOK[p.id][0] : p.name.slice(0, 2)),
       h('span', { class: 'nm' }, p.name),
       h('span', { class: 'r2' }, p.host),
-      p.needs.includes('domain') ? h('span', { class: 'tag' }, missing ? 'needs domain' : 'uses domain') : null);
+      missing ? h('span', { class: 'tag' }, 'needs domain') : null);
   });
   els.portals.replaceChildren(...rows);
   els.portals.setAttribute('aria-activedescendant', 'p-' + state.portalCursor);
