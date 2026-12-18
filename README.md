@@ -15,7 +15,7 @@ The preview opens with made-up sample customers already loaded, so you can try t
 
 Get the latest single-file version here: https://github.com/lauge-heiberg/tenantlauncher/releases/latest
 
-Download `TenantLauncher.html`, save it anywhere and double-click it. There is nothing to install. To make a new release, push a tag such as `v1.0.1`: a GitHub Action then builds the file with `node scripts/build-single-file.mjs` and publishes it.
+Download `TenantLauncher.html`, save it anywhere and double-click it. There is nothing to install. To make a new release, open the **Actions** tab, choose **Release**, press **Run workflow** and enter a version such as `v1.0.1`. A GitHub Action then builds the file with `node scripts/build-single-file.mjs` and publishes it. Pushing a tag that starts with `v` does the same.
 
 ## Running it
 

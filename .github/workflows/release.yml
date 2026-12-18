@@ -1,10 +1,18 @@
 name: Release
 
-# Pushing a tag like v1.0.0 builds the single-file app and publishes it as a GitHub release.
+# Builds the single-file app and publishes it as a GitHub release.
+# Start it from the Actions tab (Run workflow, enter a version like v1.0.0)
+# or push a tag that starts with v.
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, for example v1.0.0'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -12,11 +20,20 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event.inputs.version || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check the version
+        run: |
+          case "$VERSION" in
+            v[0-9]*) ;;
+            *) echo "Version must look like v1.0.0, got '$VERSION'"; exit 1 ;;
+          esac
+
       - name: Build single HTML file
-        run: node scripts/build-single-file.mjs dist/TenantLauncher.html "$GITHUB_REF_NAME"
+        run: node scripts/build-single-file.mjs dist/TenantLauncher.html "$VERSION"
 
       - name: Create release
         env:
@@ -29,7 +46,7 @@ jobs:
 
           Then load your `Customers.csv` (tenant ID, name, domain), or choose "Try sample data". Learned searches and your customer list stay in your own browser.
           NOTES
-          gh release create "$GITHUB_REF_NAME" dist/TenantLauncher.html \
-            --verify-tag \
-            --title "TenantLauncher $GITHUB_REF_NAME" \
+          gh release create "$VERSION" dist/TenantLauncher.html \
+            --target "$GITHUB_SHA" \
+            --title "TenantLauncher $VERSION" \
             --notes-file notes.md
