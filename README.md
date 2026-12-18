@@ -10,11 +10,9 @@ There is no build step and no dependencies. Open `index.html` in a browser, then
 | Key | What it does |
 | --- | --- |
 | `/` or `Ctrl+K` | Focus the search box. Typing anywhere also starts a search. |
-| `↑` `↓` | Move through the tenant list. |
 | `Enter` | Select the tenant and move to the portal tiles. |
 | `Ctrl+Enter` | Open the last used portal for the highlighted tenant. |
-| `←` `→` | Move through all portal tiles and wrap around at the ends. |
-| `↑` `↓` (on tiles) | Move up and down within the current column and wrap around. |
+| `←` `→` `↑` `↓` | Move through all portal tiles. |
 | `Enter` / `Space` (on tiles) | Open the portal. |
 | `Esc` | Clear the search, or go back to the search box from the tiles. |
 
