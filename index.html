@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TenantLauncher</title>
-<style>
+<meta name="claude:search" content="A keyboard-first launcher for Microsoft 365 customer tenants. Search a customer list, pick a tenant, then choose an admin portal (Entra ID, Intune, Exchange, 365 Admin Center, SharePoint, Partner Center, Teams) from a grid of app tiles moved with the arrow keys. Dark and light themes."><style>
 :root {
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
@@ -185,13 +185,30 @@ button, input { font: inherit; color: inherit; }
 .selected-card .dom { color: var(--muted); overflow-wrap: anywhere; }
 .selected-card .idline { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--muted); }
 .selected-card .idline .mono { overflow-wrap: anywhere; }
-.portals { flex: 1; min-height: 0; overflow-y: auto; outline: none; position: relative; }
+/* portals: app selector grid (3 columns at the default pane width), moved with the arrow keys */
+.portals {
+  flex: 1; min-height: 0; overflow-y: auto; outline: none; position: relative;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); grid-auto-rows: min-content;
+  gap: 8px; padding: 12px; align-content: start;
+}
 .portals:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
-.portals .row { position: relative; height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 12px; }
-.portals .row .txt { flex: 1; min-width: 0; }
-.portals .row .nm { display: block; }
+.portals .row {
+  position: relative; left: auto; right: auto; height: auto; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 10px; text-align: center;
+  border: 1px solid var(--line-soft); border-radius: 8px; background: var(--surface-2);
+}
+.portals .row:hover { background: var(--surface-2); border-color: var(--line); }
+.portals .row.cursor, .portals .row.cursor:hover { background: var(--cursor); border-color: var(--accent); }
+.portals:focus-within .row.cursor { box-shadow: 0 0 0 2px var(--focus); }
+.portals .row.selected { border-color: var(--accent); }
+.portals .row .ico {
+  width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  background: hsl(var(--h) 42% 38%); color: #fff; font-weight: 700; font-size: 15px; letter-spacing: .2px;
+}
+.portals .row .nm { display: block; flex: none; max-width: 100%; font-size: 13px; line-height: 1.2; white-space: normal; text-overflow: clip; overflow: visible; overflow-wrap: anywhere; }
+.portals .row .r2 { max-width: 100%; font-size: 11px; }
+.portals .row .tag { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .portals .row.disabled { opacity: .5; }
-.portals .row .tag { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 
 /* footer */
 .status {
@@ -295,7 +312,7 @@ kbd {
     <div id="selSummary"></div>
     <div id="status" aria-live="polite"></div>
     <div class="hints">
-      <span><kbd>↑</kbd> <kbd>↓</kbd> move</span>
+      <span><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> move</span>
       <span><kbd>Enter</kbd> select</span>
       <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> open last portal</span>
       <span><kbd>Esc</kbd> clear</span>
@@ -1079,6 +1096,19 @@ function renderFooter() {
 }
 
 /* ---------- portals ---------- */
+// Monogram and hue for each tile (own marks, not the vendors' logos).
+const PORTAL_LOOK = {
+  entra: ['E', 200], intune: ['In', 150], exchange: ['Ex', 215], m365: ['365', 12],
+  sharepoint: ['SP', 175], partner: ['PC', 265], teams: ['T', 245],
+};
+// How many tiles sit in one grid row right now (the grid reflows with the pane width).
+function portalCols() {
+  const kids = els.portals.children;
+  if (!kids.length) return 1;
+  const top = kids[0].offsetTop; let c = 0;
+  while (c < kids.length && kids[c].offsetTop === top) c++;
+  return Math.max(1, c);
+}
 function renderPortals() {
   const e = selectedEntry();
   els.portalHint.textContent = e ? '' : 'Select a tenant first';
@@ -1090,7 +1120,9 @@ function renderPortals() {
       role: 'option', id: 'p-' + i, 'data-i': i, 'aria-disabled': disabled ? 'true' : 'false',
       title: missing ? 'This tenant has no domain in the CSV' : p.host,
     },
-      h('div', { class: 'txt' }, h('span', { class: 'nm' }, p.name), h('div', { class: 'r2' }, p.host)),
+      h('span', { class: 'ico', style: '--h:' + (PORTAL_LOOK[p.id] ? PORTAL_LOOK[p.id][1] : 200), 'aria-hidden': 'true' }, PORTAL_LOOK[p.id] ? PORTAL_LOOK[p.id][0] : p.name.slice(0, 2)),
+      h('span', { class: 'nm' }, p.name),
+      h('span', { class: 'r2' }, p.host),
       p.needs.includes('domain') ? h('span', { class: 'tag' }, missing ? 'needs domain' : 'uses domain') : null);
   });
   els.portals.replaceChildren(...rows);
@@ -1193,13 +1225,24 @@ function onSearchInput() {
 
 function onPortalKey(ev) {
   const n = state.portals.length;
+  const cols = portalCols(), cur = state.portalCursor;
+  const go = (i) => { state.portalCursor = clamp(i, 0, n - 1); renderPortals(); scrollPortalIntoView(); };
   switch (ev.key) {
-    case 'ArrowDown': ev.preventDefault(); state.portalCursor = clamp(state.portalCursor + 1, 0, n - 1); renderPortals(); scrollPortalIntoView(); break;
-    case 'ArrowUp': ev.preventDefault(); state.portalCursor = clamp(state.portalCursor - 1, 0, n - 1); renderPortals(); scrollPortalIntoView(); break;
-    case 'Home': ev.preventDefault(); state.portalCursor = 0; renderPortals(); break;
-    case 'End': ev.preventDefault(); state.portalCursor = n - 1; renderPortals(); break;
+    case 'ArrowRight': ev.preventDefault(); go(cur + 1); break;
+    case 'ArrowLeft':
+      ev.preventDefault();
+      if (cur % cols === 0) els.search.focus(); else go(cur - 1);   // left edge hands focus back to the search box
+      break;
+    case 'ArrowDown':
+      ev.preventDefault();
+      if (cur + cols < n) go(cur + cols);
+      else if (Math.floor(cur / cols) < Math.floor((n - 1) / cols)) go(n - 1);  // short last row: land on its last tile
+      break;
+    case 'ArrowUp': ev.preventDefault(); if (cur - cols >= 0) go(cur - cols); break;
+    case 'Home': ev.preventDefault(); go(0); break;
+    case 'End': ev.preventDefault(); go(n - 1); break;
     case 'Enter': case ' ': ev.preventDefault(); openPortal(state.portals[state.portalCursor]); break;
-    case 'ArrowLeft': case 'Escape': ev.preventDefault(); els.search.focus(); break;
+    case 'Escape': ev.preventDefault(); els.search.focus(); break;
     case 'ContextMenu': case 'F10':
       if (ev.key === 'ContextMenu' || ev.shiftKey) { ev.preventDefault(); openPortalMenuAtCursor(); }
       break;
