@@ -69,7 +69,7 @@ function loadSample() {
   const res = parseCustomers(SAMPLE_CSV);
   setTenants(res.tenants, { source: 'sample', name: 'sample data' });
   store.saveCustomers(SAMPLE_CSV, 'sample data');
-  showBanner('info', 'Sample data loaded. Try it: search “acme” (no match), then search “bar” and select Bar Ltd. Next time, “acme” will find Bar Ltd.');
+  showBanner('info', 'Sample data loaded. Try it: search “acme” (no match), then search “bar” and select Bar Ltd. Next time, “acme” will find Bar Ltd. The sample tenants are made up, so the portals will not accept them.');
   els.search.focus();
 }
 

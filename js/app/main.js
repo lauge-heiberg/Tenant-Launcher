@@ -2,6 +2,11 @@
 /* Start-up. */
 
 /* ---------- init ---------- */
+// The GitHub Pages preview, and any page opened with ?demo, starts with the sample customers loaded.
+function isDemo() {
+  return /[?&]demo(?:[=&]|$)/.test(location.search) || /\.github\.io$/i.test(location.hostname);
+}
+
 function init() {
   store = createStore(safeStorage());
   store.load();
@@ -20,7 +25,8 @@ function init() {
     const res = parseCustomers(cached.text);
     state.selectedKey = prefs.lastTenantId;
     setTenants(res.tenants, { source: cached.name === 'sample data' ? 'sample' : 'file', name: cached.name });
-  } else { setTenants([], null); }
+  } else if (isDemo()) { loadSample(); }
+  else { setTenants([], null); }
   updateCounts();
   els.search.focus();
 }

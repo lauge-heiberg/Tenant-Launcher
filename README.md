@@ -1,6 +1,12 @@
 # Tenant Launcher
 Replaces the Microsoft Partner Portal with a keyboard-first launcher: search a customer, pick the tenant, and jump straight to any specified cloud administration center.
 
+## Live preview
+
+https://lauge-heiberg.github.io/tenantlauncher/
+
+The preview opens with made-up sample customers already loaded, so you can try the search and the keyboard navigation straight away. Add `?demo` to the address to get the same on any other host, for example when serving the folder locally. Learned searches and loaded customers are stored in your own browser only.
+
 ## Running it
 
 There is no build step and no dependencies. Open `index.html` in a browser, then load your `Customers.csv` (or use the sample data). The scripts are plain `<script>` files, so it also works when opened straight from disk.
