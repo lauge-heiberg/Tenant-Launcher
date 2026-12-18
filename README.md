@@ -1,4 +1,6 @@
 # Tenant Launcher
+<img width="1131" height="561" alt="image" src="https://github.com/user-attachments/assets/a0bfdbbb-2a5d-4cbc-b8b9-2b8b11256a3f" />
+
 Replaces the Microsoft Partner Portal with a keyboard-first launcher: search a customer, pick the tenant, and jump straight to any specified cloud administration center.
 
 Search is fuzzy, so partial names and typos still find the right customer. If you search for another name for the same company and then pick the right tenant, it remembers that name and finds the company directly next time.
