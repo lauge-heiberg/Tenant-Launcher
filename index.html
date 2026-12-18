@@ -1228,17 +1228,17 @@ function onPortalKey(ev) {
   const cols = portalCols(), cur = state.portalCursor;
   const go = (i) => { state.portalCursor = clamp(i, 0, n - 1); renderPortals(); scrollPortalIntoView(); };
   switch (ev.key) {
-    case 'ArrowRight': ev.preventDefault(); go(cur + 1); break;
-    case 'ArrowLeft':
+    // Left/Right walk all tiles in reading order and wrap at both ends, so they reach every tile on their own.
+    case 'ArrowRight': ev.preventDefault(); go(cur + 1 < n ? cur + 1 : 0); break;
+    case 'ArrowLeft': ev.preventDefault(); go(cur - 1 >= 0 ? cur - 1 : n - 1); break;
+    // Up/Down loop inside the current column.
+    case 'ArrowDown': ev.preventDefault(); go(cur + cols < n ? cur + cols : cur % cols); break;
+    case 'ArrowUp': {
       ev.preventDefault();
-      if (cur % cols === 0) els.search.focus(); else go(cur - 1);   // left edge hands focus back to the search box
-      break;
-    case 'ArrowDown':
-      ev.preventDefault();
-      if (cur + cols < n) go(cur + cols);
-      else if (Math.floor(cur / cols) < Math.floor((n - 1) / cols)) go(n - 1);  // short last row: land on its last tile
-      break;
-    case 'ArrowUp': ev.preventDefault(); if (cur - cols >= 0) go(cur - cols); break;
+      if (cur - cols >= 0) { go(cur - cols); break; }
+      let last = cur; while (last + cols < n) last += cols;   // bottom tile of this column
+      go(last); break;
+    }
     case 'Home': ev.preventDefault(); go(0); break;
     case 'End': ev.preventDefault(); go(n - 1); break;
     case 'Enter': case ' ': ev.preventDefault(); openPortal(state.portals[state.portalCursor]); break;
