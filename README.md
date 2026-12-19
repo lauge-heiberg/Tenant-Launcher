@@ -21,6 +21,12 @@ Download `TenantLauncher.html`, save it anywhere and double-click it. There is n
 
 There is no build step and no dependencies. Open `index.html` in a browser, then load your `Customers.csv` (or use the sample data). The scripts are plain `<script>` files, so it also works when opened straight from disk.
 
+## Tip: use a separate browser profile
+
+TenantLauncher works best in its own browser profile (Edge or Chrome) that is signed in only with your GDAP / partner account. The portals then open with the right account straight away, without you signing in and out of your normal work account.
+
+In that profile, install an extension that replaces the new tab page or home page, and point it at `TenantLauncher.html`. The launcher then opens every time you open a new tab. For a file on your computer, use its `file:///` address, and in Chrome turn on "Allow access to file URLs" in the extension's details page.
+
 ## Keyboard
 
 | Key | What it does |
